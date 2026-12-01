@@ -56,7 +56,34 @@ The first public release, published to npm as `platic-sdk`.
   `isEmailMailbox` tells mailboxes apart.
 - `webchats`: the chat widget for your site or a page hosted by Platica.
 - `clients` (contacts): list, get, create, update, block, unblock, reset strikes, delete and their conversations.
-- `conversations`: conversations on every channel with their history; update, pause and resume.
+- `conversations`: conversations on every channel, read, searched and counted through V2 (`/v2/conversations`, typed
+  from `openapi/conversations-v2.json`). `list`, `iterate` and `get` act on one workspace per call and take `fields` and
+  `include`; each page carries `data`, `nextPageToken`, `pagination`, `meta` and, when asked for, `included`.
+  `conversations.messages` (`list`, `iterate`, `get`) reads the visible history apart, without system events, each
+  message with its `sender`.
+- `conversations.search`: search by words (`lexical`), by meaning (`semantic`) or both (`hybrid`, the default), with
+  filters, ranking weights and a candidate window, through `POST /v2/conversations/search`. Each result is a V2
+  conversation with its search signals (`snippet`, and `score`, `sources` and `scores` when asked for), and
+  `meta.search` reports how each engine ran. Without `filters.from` and `filters.to`, a search covers the last 90
+  days; with only one of them, the other side is open. `conversations.iterateSearch` follows the pages, and stops if the API
+  repeats a token. A search session lasts 15 minutes (`GoneError` `SEARCH_SESSION_EXPIRED` after that), a token sent
+  with a changed query is `InvalidRequestError` `INVALID_CURSOR`, and `503 SEARCH_UNAVAILABLE` is retried.
+- `conversations.counts`: exact counts with the filters of `list`, broken down by `groupBy` (`operation`, `status`,
+  `agent`, `channel`), through `GET /v2/conversations/counts`, with no default date window.
+- Conversation actions through V2: `conversations.update` (`topic`, and `title` on team chats), `conversations.tags`
+  and `conversations.assignees` (`set` replaces, `update` adds and removes), `pause`, `resume` (the agent replies to
+  the contact now, following an optional `instruction`), `wait` (the agent replies when the contact writes next, with
+  an optional note), `finish`, `archive`, `reopen`, `setAgent`, `setSpam` (`blockContact`) and `bulk` (`assignees`,
+  `tags`, `pause`, `finish` or `archive` on up to 100 conversations, with one result per ID). Each returns the
+  conversation afterwards with `meta.action`, `changed`, `effects`, `replayed` and `resourceVersion`
+  (`ConversationActionResult`, `ConversationBulkResult`).
+- Every conversation action is safe to retry: the SDK sends the same request on every attempt, so a retry after a lost
+  answer, `503 ACTION_FAILED` or `503 CONTINUE_FAILED` returns the first outcome instead of acting twice. It also asks
+  again, with the same request, while an earlier attempt is still running (`IDEMPOTENCY_IN_PROGRESS`) and, for
+  `resume` and `wait`, while a previous reply is still stopping (`AGENT_STOPPING`).
+- `expectedVersion` on `conversations.update`, `tags.set` and `assignees.set`: the `meta.resourceVersion` of your last
+  read, so a change made since then is refused with `PreconditionFailedError` `VERSION_MISMATCH` instead of being
+  overwritten.
 - `messages`: `send`, `sendTemplate` and `sendEmail` (new threads or replies, with attachments), and
   `messages.scheduled` to list, reschedule and cancel scheduled messages.
 - `campaigns`: a WhatsApp template sent to an audience, with `campaigns.audience`.
@@ -82,14 +109,18 @@ The first public release, published to npm as `platic-sdk`.
 
 - Every error is a `PlaticError`. A response of the API is a `PlaticApiError` with `status`, a stable `code`,
   `message`, `details` and `request`, in a class for its status: `InvalidRequestError`, `AuthenticationError`,
-  `PermissionDeniedError`, `NotFoundError`, `GoneError`, `ConflictError`, `InvalidConfigError`, `RateLimitError`,
-  `InternalServerError` and `ServiceUnavailableError`.
+  `PermissionDeniedError`, `NotFoundError`, `GoneError`, `ConflictError`, `PreconditionFailedError` (with
+  `currentVersion`), `InvalidConfigError`, `RateLimitError`, `InternalServerError` and `ServiceUnavailableError`.
 - `PlaticConnectionError` and `PlaticTimeoutError` when there is no response, `PlaticAbortError` for your own signal,
   `PlaticUsageError` for a call that cannot be sent, and `PlaticUploadError` for a failed upload.
 - `FileJobTimeoutError`, `EvalRunTimeoutError` and `ChannelConnectionTimeoutError` for waits, each with the last
   state read.
-- `ERROR_STATUS`, `FILE_ERROR_STATUS`, `MESSAGING_ERROR_STATUS` and `SUPPORT_ERROR_STATUS` map error codes to their
-  HTTP status.
+- `ERROR_STATUS`, `FILE_ERROR_STATUS`, `MESSAGING_ERROR_STATUS`, `SUPPORT_ERROR_STATUS` and
+  `CONVERSATIONS_ERROR_STATUS` map error codes to their HTTP status, and `CONVERSATIONS_RETRYABLE_ERRORS` lists the
+  conversation codes that may succeed when sent again (`SEARCH_UNAVAILABLE`, `CONTINUE_FAILED`, `ACTION_FAILED`).
+  `InvalidRequestError.allowed` lists the accepted values after `INVALID_FIELD` or `INVALID_INCLUDE`;
+  `ConflictError.caseIds`, `InvalidConfigError.unknownTags` and `InvalidConfigError.invalidAssigneeIds` name what a
+  conversation action refused.
 
 #### Reliability
 

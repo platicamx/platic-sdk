@@ -208,7 +208,7 @@ export interface ChatSummary {
   contactName: string | null;
   phoneNumber: string | null;
   topic: string | null;
-  /** `platic` for these chats. */
+  /** `platica` for these chats. */
   platform: string | null;
   kind: string;
   /** `api_chat` for these chats. */

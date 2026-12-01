@@ -1,8 +1,10 @@
 import {
   agentOperations,
+  conversationOperations,
   fileOperations,
   supportOperations,
   type AgentOperationTypes,
+  type ConversationOperationTypes,
   type FileOperationTypes,
   type OperationSpec,
   type SupportOperationTypes,
@@ -90,15 +92,6 @@ import type {
   CreateClientParams,
   UpdateClientParams,
 } from "./clients-contract.js";
-import type {
-  Conversation,
-  ConversationPause,
-  ConversationResume,
-  ConversationSummary,
-  ConversationUpdate,
-  ResumeConversationParams,
-  UpdateConversationParams,
-} from "./conversations-contract.js";
 import type { RescheduleMessageParams, ScheduledMessage, SendEmailParams, SendMessageParams, SendTemplateMessageParams, SentEmail, SentMessage } from "./messages-contract.js";
 import type {
   Campaign,
@@ -143,10 +136,11 @@ import type { UsageActors, UsageConversations, UsageMessages, UsagePeriod, Usage
 import type { DocSearchHit, ProductDoc, Workspace } from "./workspaces-contract.js";
 
 /*
- * Every HTTP operation the SDK sends: the ones the three OpenAPI documents generate (agents and evals, files,
- * escalations and cases) and the
+ * Every HTTP operation the SDK sends: the ones the four OpenAPI documents generate (agents and evals, files,
+ * escalations and cases, and V2 conversations: reads, search, counts and actions) and the
  * ones written here by hand for routes without an OpenAPI yet (deleting an agent, an agent's tools, workspace tools,
- * custom APIs, MCP servers, database connections, custom functions, secrets, AI providers, webhooks, chat, clients, conversations, messages, campaigns,
+ * custom APIs, MCP servers, database connections, custom functions, secrets, AI providers, webhooks, chat, clients,
+ * messages, campaigns,
  * templates, tags, custom fields, posts, search, usage, workspaces and docs) or whose OpenAPI the generator does not take yet (channels,
  * web chats and agent templates). Internal: the resources are the public way.
  */
@@ -297,14 +291,6 @@ export const handOperations = {
   deleteClient: spec("DELETE", "/v1/clients/{identifier}"),
   listClientConversations: spec("GET", "/v1/clients/{clientId}/conversations", { query: optional("limit", "offset", "channelId", "agentId") }),
 
-  listConversations: spec("GET", "/v1/conversations", {
-    query: optional("limit", "pageToken", "channelId", "clientId", "agentId", "sortBy", "sortDirection", "kind", "tags", "dateFilter", "escalationId", "caseStatus", "platform"),
-  }),
-  getConversation: spec("GET", "/v1/conversations/{conversationId}", { query: optional("channelId") }),
-  updateConversation: spec("PATCH", "/v1/conversations/{conversationId}", { query: optional("channelId"), ...body("UpdateConversationParams") }),
-  pauseConversation: spec("POST", "/v1/conversations/{conversationId}/pause"),
-  resumeConversation: spec("POST", "/v1/conversations/{conversationId}/resume", body("ResumeConversationParams", false)),
-
   sendMessage: spec("POST", "/v1/messages", { ...body("SendMessageParams"), statuses: [200, 202] }),
   sendTemplateMessage: spec("POST", "/v1/messages/template", { ...body("SendTemplateMessageParams"), statuses: [200, 202] }),
   sendEmail: spec("POST", "/v1/messages/email", { ...body("SendEmailParams"), statuses: [200, 201, 202] }),
@@ -371,7 +357,13 @@ export const handOperations = {
 } satisfies Record<string, OperationSpec>;
 
 /** Every operation, by the SDK's name. */
-export const operations = { ...agentOperations, ...fileOperations, ...supportOperations, ...handOperations } satisfies Record<string, OperationSpec>;
+export const operations = {
+  ...agentOperations,
+  ...fileOperations,
+  ...supportOperations,
+  ...conversationOperations,
+  ...handOperations,
+} satisfies Record<string, OperationSpec>;
 export type OperationId = keyof typeof operations;
 
 /**
@@ -503,11 +495,6 @@ export interface HandOperationTypes {
   moderateClient: { body: { status?: "active" | "blocked" } & BlockClientParams; data: ClientModerationResult };
   deleteClient: { body: undefined; data: MessageOnly };
   listClientConversations: { body: undefined; data: ClientConversationsAnswer };
-  listConversations: { body: undefined; data: WorkspaceGroups<"conversations", ConversationSummary> };
-  getConversation: { body: undefined; data: WorkspaceGroups<"conversations", Conversation> };
-  updateConversation: { body: UpdateConversationParams; data: ConversationUpdate };
-  pauseConversation: { body: undefined; data: ConversationPause };
-  resumeConversation: { body: ResumeConversationParams; data: ConversationResume };
   sendMessage: { body: SendMessageParams; data: SentMessage };
   sendTemplateMessage: { body: SendTemplateMessageParams; data: SentMessage };
   sendEmail: { body: SendEmailParams; data: SentEmail };
@@ -571,8 +558,11 @@ type SupportTypes = Omit<SupportOperationTypes, "listAgentEscalations" | "connec
   disconnectAgentEscalation: { body: undefined; data: AgentEscalationLinkChange | null };
 };
 
+/** Conversations V2: the `data` of each answer. The resources read `included`, `pagination` and `meta` from the whole body. */
+type ConversationTypes = { [K in keyof ConversationOperationTypes]: { body: ConversationOperationTypes[K]["body"]; data: ConversationOperationTypes[K]["data"] } };
+
 /** Request body and `data` of every operation (`null` for 204). */
-export type OperationTypes = AgentOperationTypes & FileTypes & SupportTypes & HandOperationTypes;
+export type OperationTypes = AgentOperationTypes & FileTypes & SupportTypes & ConversationTypes & HandOperationTypes;
 
 /**
  * How a call may be retried after a network failure, a timeout, 408, 429, 500, 502, 503 or 504:
@@ -611,7 +601,10 @@ const WEBCHAT_SERVICE_MS = 70_000;
  * which talks to Meta: the API gives it 60 s. The SDK waits a little longer, as for a web chat.
  */
 const COMMENT_ACTION_MS = 70_000;
-/** A search waits on Platica's search service: the API gives it 120 s. The SDK waits a little longer, as for a channel. */
+/**
+ * A search waits on Platica's search service: the API gives it 120 s. The SDK waits a little longer, as for a channel.
+ * The V2 conversation search gets the same time.
+ */
 const SEARCH_MS = 130_000;
 /**
  * Testing a database connection, reading its schema and querying it wait on Platica, which opens a connection to the
@@ -681,12 +674,18 @@ const FUNCTION_DEPLOY_MS = 160_000;
  * testing and running execute the code again (its HTTP calls go out again and count toward the quota): sent once.
  */
 /*
- * Clients, conversations, messages, campaigns, templates, tags, custom fields, posts and search: the API takes no
+ * V2 conversation actions (`/v2/conversations/{conversationId}/…` and `/v2/conversations/bulk`): the API takes the retry
+ * key on every one, so each is keyed, with the same key on every attempt. A repeat after a lost answer returns the
+ * first outcome (`meta.replayed: true`) instead of acting again: resuming never makes the agent reply twice, and a bulk
+ * action is not run twice on any conversation.
+ */
+/*
+ * Clients, messages, campaigns, templates, tags, custom fields, posts and search: the API takes no
  * retry key on any of them (posts take their own, `clientToken`, which the SDK leaves to you), so none is keyed.
  *
  * Repeated as they are, because a repeat ends in the same state: creating a client (the phone number is the key, so a
  * repeat updates the same contact), changing, moderating or deleting one (a deleted contact is kept, emptied, so
- * deleting it again answers the same), changing a conversation, moving or cancelling a scheduled message (cancelling a
+ * deleting it again answers the same), moving or cancelling a scheduled message (cancelling a
  * cancelled one answers it again), changing a campaign, adding to its audience (by phone number), removing from it or
  * clearing it, changing a tag, changing a custom field, changing a post or a thread, and searching (a read sent as
  * POST).
@@ -733,11 +732,6 @@ const IDEMPOTENT: ReadonlySet<OperationId> = new Set<OperationId>([
   "updateClient",
   "moderateClient",
   "deleteClient",
-  "updateConversation",
-  // Only the change of mode does anything: a repeated pause or resume answers `changed: false` and never makes the
-  // agent answer twice.
-  "pauseConversation",
-  "resumeConversation",
   "rescheduleMessage",
   "cancelScheduledMessage",
   "updateCampaign",
@@ -749,6 +743,8 @@ const IDEMPOTENT: ReadonlySet<OperationId> = new Set<OperationId>([
   "updatePost",
   "updateCommentThread",
   "searchConversations",
+  // A read sent as POST: repeating it returns the same page. `503 SEARCH_UNAVAILABLE` is retried like any other 503.
+  "searchConversationsV2",
   "archiveEscalation",
   "updateCase",
   "acceptCase",
@@ -829,8 +825,6 @@ export const BARE: ReadonlySet<OperationId> = new Set<OperationId>([
   "listClients",
   "deleteClient",
   "listClientConversations",
-  "listConversations",
-  "getConversation",
   "sendMessage",
   "sendTemplateMessage",
   "listScheduledMessages",
@@ -899,7 +893,7 @@ export function policyOf(operationId: OperationId): Policy {
   if (CHANNEL_PROVIDER.has(operationId)) return { retry, minTimeoutMs: CHANNEL_PROVIDER_MS };
   if (WEBCHAT_SERVICE.has(operationId)) return { retry, minTimeoutMs: WEBCHAT_SERVICE_MS };
   if (COMMENT_ACTION.has(operationId)) return { retry, minTimeoutMs: COMMENT_ACTION_MS };
-  if (operationId === "searchConversations") return { retry, minTimeoutMs: SEARCH_MS };
+  if (operationId === "searchConversations" || operationId === "searchConversationsV2") return { retry, minTimeoutMs: SEARCH_MS };
   if (AI_PROVIDER_TEST.has(operationId)) return { retry, minTimeoutMs: AI_PROVIDER_TEST_MS };
   if (DATABASE.has(operationId)) return { retry, minTimeoutMs: DATABASE_MS };
   if (FUNCTION_RUN.has(operationId)) return { retry, minTimeoutMs: FUNCTION_RUN_MS };

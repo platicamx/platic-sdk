@@ -55,7 +55,6 @@ function api(request: SentRequest): Response {
     case "attachFile":
       return ok({ agentId: "agent_123", fileId: "file_123", state: "active" }, 201);
     case "listClients":
-    case "listConversations":
     case "listClientConversations":
       return json(200, { workspaces: [] });
     case "listWhatsAppTemplates":
@@ -64,8 +63,6 @@ function api(request: SentRequest): Response {
       return json(200, { status: "success", data: [], defaultFields: [] });
     case "getClient":
       return ok({ id: "client_123" });
-    case "getConversation":
-      return json(200, { workspaces: [{ id: "ws_1", name: "Main", conversations: [{ id: "conversation_123", messages: [] }] }] });
     case "createWhatsAppTemplate":
     case "updateWhatsAppTemplate":
       return ok({ name: "order_update", status: "PENDING" }, op.statuses[0]);
@@ -104,7 +101,7 @@ describe("the table of operations", async () => {
       const platic = new Platic({ apiKey: "pl_key_k_secret", baseUrl: "https://api.example.test", fetch });
       expect(typeof resolveMethod(platic, sdk)).toBe("function");
       expect(example).toContain(`platic.${sdk}(`);
-      expect(example).not.toMatch(/ifMatch|idempotencyKey|etag|revision/i);
+      expect(example).not.toMatch(/ifMatch|idempotencyKey|\betag|revision/i);
       await new AsyncFunction("platic", example)(platic);
       expect(sent.map(routeOf)).toContain(id);
     });

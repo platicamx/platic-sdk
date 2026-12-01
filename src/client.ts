@@ -59,7 +59,7 @@ export class Platic {
   readonly webchats: WebChats;
   /** The workspace's contacts: profile, block, conversations. */
   readonly clients: Clients;
-  /** Conversations on every channel, with their history. */
+  /** Conversations on every channel: read, search and count (V2), and the visible history in `messages`. */
   readonly conversations: Conversations;
   /** The workspace's escalations ("escalaciones"); which ones each agent uses is under `agents.escalations`. */
   readonly escalations: Escalations;

@@ -331,22 +331,15 @@ describe("what each method sends and returns", () => {
   });
 });
 
-describe("conversations: the case filters and summary", () => {
-  it("sends one or several escalations comma separated, and caseStatus", async () => {
-    const { fetch, sent } = fakeFetch(json(200, { workspaces: [{ id: "ws", name: "W", conversations: [{ id: "c1", cases: SUMMARY }] }], nextPageToken: null }));
-    const platic = client(fetch);
-    const answer = await platic.conversations.list({ escalationId: ["esc_fac", "esc_dev"], caseStatus: "any" });
-    await platic.conversations.list({ escalationId: "esc_fac" });
-    await platic.conversations.list({ caseStatus: "closed", escalationId: [] });
-    expect(sent.map((r) => Object.fromEntries(r.url.searchParams))).toEqual([
-      { escalationId: "esc_fac,esc_dev", caseStatus: "any" },
-      { escalationId: "esc_fac" },
-      { caseStatus: "closed" },
-    ]);
-    expect(answer.data[0]!.cases).toEqual(SUMMARY);
-    expect(answer.data[0]!.cases).not.toHaveProperty("keys");
-    expectTypeOf(answer.data[0]!.cases.untakenCount).toEqualTypeOf<number>();
-    expectTypeOf(answer.data[0]!.cases.attention).toEqualTypeOf<boolean>();
+describe("conversations: the case summary (V2)", () => {
+  it("comes when asked for with fields, typed and without keys", async () => {
+    const { fetch, sent } = fakeFetch(json(200, { status: "success", data: { id: "c1", cases: SUMMARY }, meta: { fields: ["id", "cases"], include: [], requestId: "r1" } }));
+    const answer = await client(fetch).conversations.get("c1", { fields: ["cases"] });
+    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({ fields: "cases" });
+    expect(answer.data.cases).toEqual(SUMMARY);
+    expect(answer.data.cases).not.toHaveProperty("keys");
+    expectTypeOf(answer.data.cases!.untakenCount).toEqualTypeOf<number>();
+    expectTypeOf(answer.data.cases!.attention).toEqualTypeOf<boolean>();
   });
 });
 

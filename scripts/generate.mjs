@@ -6,7 +6,9 @@
 //     src/generated/files.ts       its types (prefixed `File`) and error codes
 //   openapi/support-v1.json (escalations, cases and the escalations of an agent)
 //     src/generated/support.ts     its types and error codes
-//   all three
+//   openapi/conversations-v2.json (conversations V2: /v2/conversations, its search, counts and actions)
+//     src/generated/conversations.ts  its types, and the whole answer of each operation (`data`, `included`, `meta`)
+//   all four
 //     src/generated/operations.ts  one entry per operation: method, path, parameters, body and answer
 // `--check` writes nothing and fails if the files on disk are not exactly what the OpenAPI gives.
 import { createHash } from "node:crypto";
@@ -22,6 +24,7 @@ const load = (file) => {
 const agents = load("openapi/agents-v1.json");
 const files = load("openapi/files-v1.json");
 const support = load("openapi/support-v1.json");
+const conversations = load("openapi/conversations-v2.json");
 
 /**
  * A field the API keeps but no longer recommends, which its document says in words: a description that starts with
@@ -29,7 +32,7 @@ const support = load("openapi/support-v1.json");
  * show.
  */
 const DEPRECATED_TEXT = /^Deprecated:\s*/;
-for (const source of [agents, files, support]) {
+for (const source of [agents, files, support, conversations]) {
   walk(source.spec, (node) => {
     if (typeof node.description !== "string" || !DEPRECATED_TEXT.test(node.description)) return;
     const why = node.description.replace(DEPRECATED_TEXT, "");
@@ -119,9 +122,13 @@ const errorCodes = (spec) => {
 };
 
 /**
- * The operations of a document. The public contract takes nothing from the caller in a header: a header parameter
- * means the vendored file is not the public one, and the generation stops.
+ * The request headers a public document may declare, and only on a change: `Idempotency-Key` (the SDK sends its own
+ * on every change, the same on every retry) and `If-Resource-Version` (sent from the `expectedVersion` option). Any
+ * other header parameter means the vendored file is not the public one, and the generation stops.
  */
+const PUBLIC_HEADERS = ["Idempotency-Key", "If-Resource-Version"];
+
+/** The operations of a document. */
 function operationsOf({ file, spec }) {
   const parameter = (item) => (item.$ref ? spec.components.parameters[refName(item.$ref)] : item);
   const ops = [];
@@ -131,8 +138,11 @@ function operationsOf({ file, spec }) {
       if (method === "parameters") continue;
       const id = op.operationId;
       const params = [...(item.parameters ?? []), ...(op.parameters ?? [])].map(parameter);
-      const headerParam = params.find((p) => p.in === "header");
-      if (headerParam) throw new Error(`${file}: ${id} takes the header ${headerParam.name}; the public contract has no header parameters`);
+      const headers = params.filter((p) => p.in === "header").map((p) => p.name);
+      for (const name of headers) {
+        if (!PUBLIC_HEADERS.includes(name)) throw new Error(`${file}: ${id} takes the header ${name}; the public contract has no other header parameters`);
+        if (method === "get") throw new Error(`${file}: ${id} is a read and takes the header ${name}`);
+      }
       const pathParams = [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
       for (const name of pathParams) {
         if (!params.some((p) => p.in === "path" && p.name === name)) throw new Error(`${id}: path parameter ${name} is not declared`);
@@ -162,6 +172,8 @@ function operationsOf({ file, spec }) {
         query: params.filter((p) => p.in === "query" && p.name !== "workspace").map((p) => ({ name: p.name, required: Boolean(p.required) })),
         body,
         bodyRequired: Boolean(op.requestBody?.required),
+        // Left out of the table when the operation takes none.
+        headers: headers.length ? PUBLIC_HEADERS.filter((name) => headers.includes(name)) : undefined,
         statuses: answers.map((answer) => answer.status),
         answers,
         summary: op.summary ?? "",
@@ -192,6 +204,7 @@ forbidden(agents);
 forbidden(files);
 const SUPPORT_WEBHOOK_SCHEMAS = ["CaseWebhookPayload", "CaseRecord", "CaseEventRecord"];
 forbidden(support, SUPPORT_WEBHOOK_SCHEMAS);
+forbidden(conversations);
 
 // --- types.ts: agents and evals ---
 // Every answer is `{ status: "success", data }`; a page adds `nextPageToken` next to `data`. `data` is a named schema
@@ -276,30 +289,82 @@ for (const op of supportOps.ops) {
 supportOut += `\n/** Every stable error code of escalations and cases (\`details.code\`). */\nexport type SupportErrorCode = ${union(errorCodes(support.spec).map((code) => JSON.stringify(code)))};\n`;
 typeName = (name) => name;
 
+// --- conversations.ts: conversations V2 ---
+// Every answer is `{ status: "success", data, included?, meta }`; a page adds `nextPageToken` and `pagination`. The
+// resources keep the whole answer (`Transport.call().body`), so each operation gets its answer type `<OperationId>Answer`
+// besides `data`. Schema names are made unambiguous next to the rest of the SDK: `Message` is `ConversationMessage`,
+// `Error`, `Meta` and `Pagination` take the `Conversations` prefix, and the search and count schemas take the
+// `ConversationSearch` and `ConversationCounts` prefixes (`SearchResult` is `ConversationSearchHit`). Two schemas are the
+// ones the SDK already has, and are imported instead of declared again: the email block (`ConversationEmail`,
+// src/core/email-contract.ts) and the cases' summary (`ConversationCaseSummary`, the support contract).
+const CONVERSATION_RENAMES = {
+  Message: "ConversationMessage",
+  Error: "ConversationsErrorResponse",
+  Meta: "ConversationsMeta",
+  Pagination: "ConversationsPagination",
+  SearchRequest: "ConversationSearchRequest",
+  SearchFilters: "ConversationSearchFilters",
+  SearchResult: "ConversationSearchHit",
+  SearchScores: "ConversationSearchScores",
+  SearchMeta: "ConversationSearchMeta",
+  CountsMeta: "ConversationCountsMeta",
+};
+const CONVERSATION_REUSED = { ConversationEmail: ["ConversationEmail", "../core/email-contract.js"], CaseSummary: ["ConversationCaseSummary", "./support.js"] };
+typeName = (name) => CONVERSATION_REUSED[name]?.[0] ?? CONVERSATION_RENAMES[name] ?? name;
+const conversationOps = operationsOf(conversations);
+let conversationsOut = header(conversations, "types of the conversations V2 contract;");
+for (const [type, from] of Object.values(CONVERSATION_REUSED)) conversationsOut += `import type { ${type} } from "${from}";\n`;
+for (const [name, schema] of Object.entries(conversations.spec.components.schemas)) {
+  if (CONVERSATION_REUSED[name]) continue;
+  conversationsOut += `\n${comment(schema.description, 0)}${declaration(typeName(name), schema, tsType(schema, 0))}`;
+}
+for (const op of conversationOps.ops) {
+  if (op.answers.length !== 1) throw new Error(`${op.operationId}: one success answer expected`);
+  // An answer is written inline or names a schema (`ConversationActionResponse`, shared by every action).
+  const envelope = op.answers[0].schema;
+  const resolved = envelope?.$ref ? conversations.spec.components.schemas[refName(envelope.$ref)] : envelope;
+  const data = resolved?.properties?.data;
+  if (!data || JSON.stringify(resolved.properties.status?.enum) !== JSON.stringify(["success"]))
+    throw new Error(`${op.operationId}: the answer must be { status: "success", data }`);
+  op.paged = "nextPageToken" in resolved.properties;
+  op.answer = `${pascal(op.operationId)}Answer`;
+  op.data = tsType(data, 0);
+  conversationsOut += `\n/** The whole answer of ${op.operationId}. */\n${declaration(op.answer, envelope, tsType(envelope, 0))}`;
+}
+typeName = (name) => name;
+
 // --- operations.ts ---
 const table = (ops) =>
   ops
-    .map(({ operationId, summary, method, path, pathParams, query, body, bodyRequired, statuses, paged }) => {
-      return `${comment(summary, 1)}  ${operationId}: ${JSON.stringify({ method, path, pathParams, query, body, bodyRequired, statuses, paged })},\n`;
+    .map(({ operationId, summary, method, path, pathParams, query, body, bodyRequired, headers, statuses, paged }) => {
+      return `${comment(summary, 1)}  ${operationId}: ${JSON.stringify({ method, path, pathParams, query, body, bodyRequired, headers, statuses, paged })},\n`;
     })
     .join("");
 const agentTypeNames = [...new Set(agentOps.ops.flatMap((op) => [op.data, op.body].filter(Boolean)))].sort();
 const fileTypeNames = [...new Set(fileOps.ops.flatMap((op) => [...op.responses, op.body].filter((name) => name && name !== "null")))].sort();
 const supportTypeNames = [...new Set(supportOps.ops.flatMap((op) => [...op.data.split(" | "), op.body].filter((name) => name && name !== "null")))].sort();
+// The answer, the body and every schema named in `data` (`Array<ConversationSearchHit>` names `ConversationSearchHit`).
+const conversationTypeNames = [
+  ...new Set(conversationOps.ops.flatMap((op) => [op.answer, op.body, ...(op.data.match(/\b[A-Z]\w*/g) ?? [])].filter((name) => name && name !== "Array"))),
+].sort();
 let operations =
   `// Generated by scripts/generate.mjs from ${agents.file} (sha256 ${agents.sha}), ${files.file}\n` +
-  `// (sha256 ${files.sha}) and ${support.file} (sha256 ${support.sha}). Do not edit: the\n` +
+  `// (sha256 ${files.sha}), ${support.file} (sha256 ${support.sha}) and ${conversations.file}\n` +
+  `// (sha256 ${conversations.sha}). Do not edit: the\n` +
   `// operations of the contract; change the OpenAPI and run \`npm run generate\`.\n/* eslint-disable */\n`;
 operations += `import type { ${agentTypeNames.join(", ")} } from "./types.js";\n`;
 operations += `import type { ${fileTypeNames.join(", ")} } from "./files.js";\n`;
-operations += `import type { ${supportTypeNames.join(", ")} } from "./support.js";\n\n`;
+operations += `import type { ${supportTypeNames.join(", ")} } from "./support.js";\n`;
+operations += `import type { ${conversationTypeNames.join(", ")} } from "./conversations.js";\n\n`;
 operations += `/** sha256 and \`info.version\` of the OpenAPI documents this SDK was generated from. */\n`;
 operations += `export const AGENTS_OPENAPI_SHA256 = ${JSON.stringify(agents.sha)};\n`;
 operations += `export const AGENTS_API_CONTRACT_VERSION = ${JSON.stringify(agents.spec.info.version)};\n`;
 operations += `export const FILES_OPENAPI_SHA256 = ${JSON.stringify(files.sha)};\n`;
 operations += `export const FILES_API_CONTRACT_VERSION = ${JSON.stringify(files.spec.info.version)};\n`;
 operations += `export const SUPPORT_OPENAPI_SHA256 = ${JSON.stringify(support.sha)};\n`;
-operations += `export const SUPPORT_API_CONTRACT_VERSION = ${JSON.stringify(support.spec.info.version)};\n\n`;
+operations += `export const SUPPORT_API_CONTRACT_VERSION = ${JSON.stringify(support.spec.info.version)};\n`;
+operations += `export const CONVERSATIONS_OPENAPI_SHA256 = ${JSON.stringify(conversations.sha)};\n`;
+operations += `export const CONVERSATIONS_API_CONTRACT_VERSION = ${JSON.stringify(conversations.spec.info.version)};\n\n`;
 operations += `export interface OperationSpec {
   readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   readonly path: string;
@@ -308,6 +373,11 @@ operations += `export interface OperationSpec {
   /** Name of the request body's type, or null when the operation takes none. */
   readonly body: string | null;
   readonly bodyRequired: boolean;
+  /**
+   * The public request headers the operation takes, when it takes any: \`Idempotency-Key\` (the SDK sends its own on
+   * every change) and \`If-Resource-Version\` (sent from the \`expectedVersion\` option).
+   */
+  readonly headers?: readonly ("Idempotency-Key" | "If-Resource-Version")[];
   /** Every success status; 204 answers without a body. */
   readonly statuses: readonly number[];
   /** The answer is a page: \`nextPageToken\` next to \`data\`. */
@@ -326,9 +396,14 @@ ${table(fileOps.ops)}} as const satisfies Record<string, OperationSpec>;
 export const supportOperations = {
 ${table(supportOps.ops)}} as const satisfies Record<string, OperationSpec>;
 
+/** Conversations V2: reads, search, counts and actions. */
+export const conversationOperations = {
+${table(conversationOps.ops)}} as const satisfies Record<string, OperationSpec>;
+
 export type AgentOperationId = keyof typeof agentOperations;
 export type FileOperationId = keyof typeof fileOperations;
 export type SupportOperationId = keyof typeof supportOperations;
+export type ConversationOperationId = keyof typeof conversationOperations;
 
 /** Request body and \`data\` of the answer of each agents and evals operation. */
 export interface AgentOperationTypes {
@@ -338,12 +413,15 @@ operations += `}\n\n/** Request body and whole answer (\`null\` for 204) of each
 for (const op of fileOps.ops) operations += `  ${op.operationId}: { body: ${op.body ?? "undefined"}; response: ${op.responses.join(" | ")} };\n`;
 operations += `}\n\n/** Request body and \`data\` of the answer (\`null\` for 204) of each escalations and cases operation. */\nexport interface SupportOperationTypes {\n`;
 for (const op of supportOps.ops) operations += `  ${op.operationId}: { body: ${op.body ?? "undefined"}; data: ${op.data} };\n`;
+operations += `}\n\n/** Request body, \`data\` and whole answer of each conversations V2 operation. */\nexport interface ConversationOperationTypes {\n`;
+for (const op of conversationOps.ops) operations += `  ${op.operationId}: { body: ${op.body ?? "undefined"}; data: ${op.data}; answer: ${op.answer} };\n`;
 operations += `}\n`;
 
 const outputs = {
   "src/generated/types.ts": types,
   "src/generated/files.ts": filesOut,
   "src/generated/support.ts": supportOut,
+  "src/generated/conversations.ts": conversationsOut,
   "src/generated/operations.ts": operations,
 };
 const stale = [];
@@ -363,7 +441,7 @@ for (const [file, content] of Object.entries(outputs)) {
   }
 }
 if (check && stale.length) {
-  console.error(`generate: out of date with ${agents.file}, ${files.file} and ${support.file}: ${stale.join(", ")}. Run \`npm run generate\`.`);
+  console.error(`generate: out of date with ${agents.file}, ${files.file}, ${support.file} and ${conversations.file}: ${stale.join(", ")}. Run \`npm run generate\`.`);
   process.exit(1);
 }
 const suffix = check ? " (check: up to date)" : "";
@@ -371,4 +449,7 @@ console.log(`generate: agents and evals ${agentOps.ops.length} operations, ${Obj
 console.log(`generate: files ${fileOps.ops.length} operations, ${Object.keys(files.spec.components.schemas).length} schemas, OpenAPI sha256 ${files.sha}${suffix}`);
 console.log(
   `generate: escalations and cases ${supportOps.ops.length} operations, ${Object.keys(support.spec.components.schemas).length} schemas, OpenAPI sha256 ${support.sha}${suffix}`,
+);
+console.log(
+  `generate: conversations V2 ${conversationOps.ops.length} operations, ${Object.keys(conversations.spec.components.schemas).length} schemas, OpenAPI sha256 ${conversations.sha}${suffix}`,
 );
