@@ -46,7 +46,7 @@ The first public release, published to npm as `platic-sdk`.
   `tools.functions` (custom TypeScript functions with versions, test runs, publish, rollback, run history and usage).
 - `secrets`: credentials bound by id to tools and webhooks, with rotation and revocation. Their values are never
   returned.
-- `aiProviders`: the workspace's own keys for OpenAI, Google, Anthropic and xAI.
+- `aiProviders`: the workspace's own keys for OpenAI, Google, Anthropic and xAI, with `health` saying why a key fails.
 
 #### Channels and conversations
 
@@ -55,7 +55,9 @@ The first public release, published to npm as `platic-sdk`.
   `channels.connections` (`list`, `get`, `renewLink`, `select`, `cancel`, `wait`) to connect new ones.
   `isEmailMailbox` tells mailboxes apart.
 - `webchats`: the chat widget for your site or a page hosted by Platica.
-- `clients` (contacts): list, get, create, update, block, unblock, reset strikes, delete and their conversations.
+- `clients` (contacts): list, get, create, update, block, unblock, reset strikes, delete and their conversations;
+  `clients.search` (with a `searchId` that keeps every result for 12 hours), `clients.tag` (tags on up to 500
+  contacts at once) and `clients.notes` (the team's private notes about a contact).
 - `conversations`: conversations on every channel, read, searched and counted through V2 (`/v2/conversations`, typed
   from `openapi/conversations-v2.json`). `list`, `iterate` and `get` act on one workspace per call and take `fields` and
   `include`; each page carries `data`, `nextPageToken`, `pagination`, `meta` and, when asked for, `included`.
@@ -86,7 +88,13 @@ The first public release, published to npm as `platic-sdk`.
   overwritten.
 - `messages`: `send`, `sendTemplate` and `sendEmail` (new threads or replies, with attachments), and
   `messages.scheduled` to list, reschedule and cancel scheduled messages.
-- `campaigns`: a WhatsApp template sent to an audience, with `campaigns.audience`.
+- `campaigns`: a WhatsApp template sent to an audience. Sending takes two steps: `campaigns.previewSend` shows who
+  receives it, from which number, the rendered message and the cost, and answers a one-time `confirmation` that
+  `campaigns.send` needs. Then `campaigns.funnel`, `campaigns.report`, `campaigns.goals` and `campaigns.runs.export`
+  say how it went. `campaigns.audience` adds contacts by phone number or from a source (a contact search, a tag or
+  ids, with `dryRun`) and removes them one by one or in bulk (`removeMany`). `campaigns.get` shows the selected
+  template, the button's destination and the templates sent to review; `campaigns.update` sets that destination
+  (`ctaTargetUrl`, `ctaLabel`, `cta: null`).
 - `whatsapp.templates`: WhatsApp message templates (`list`, `get`, `analytics`, `create`, `update`, `delete`).
 - `escalations` (when an agent hands a conversation to a person) and `cases` (each handoff, with notes and an event
   log).
@@ -216,6 +224,11 @@ The agent config is flat. Where each old field went:
 
 #### Renamed and changed resources
 
+- `campaigns.send` takes the `confirmation` of `campaigns.previewSend` and the send's decisions (`replyHandling`,
+  `responderAgentId`, `senderChannelId`, `variables`, `sendToProblematic`, `scheduledDates`); the earlier shape
+  (`channelId`, `template.params`, `template.buttons`…) is refused by the API. It returns the queued send with its
+  `runId`, never a text. The template, its buttons and the button's destination come from the campaign
+  (`campaigns.update`). `campaigns.get` returns `CampaignDetail`.
 - WhatsApp templates moved from `platica.templates` to `platic.whatsapp.templates`, and their types carry the name
   (`WhatsAppTemplate`, `CreateWhatsAppTemplateParams`…). `list` returns `{ templates, warnings }` (it was
   `{ templates, wabaErrors }`).
