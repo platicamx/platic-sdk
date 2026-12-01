@@ -5,11 +5,17 @@ import type {
   ClientListItem,
   ClientModerationOptions,
   ClientModerationResult,
+  ClientNoteCreation,
+  ClientNotesList,
+  ClientSearchResult,
   ClientUpdate,
   ClientUpsert,
   CreateClientParams,
   ListClientConversationsParams,
   ListClientsParams,
+  SearchClientsParams,
+  TagClientsParams,
+  TagClientsResult,
   UpdateClientParams,
 } from "../core/clients-contract.js";
 import type { CallOptions, Transport } from "../core/http.js";
@@ -23,7 +29,32 @@ import { PlaticUsageError } from "../core/errors.js";
  * the credential covers several.
  */
 export class Clients {
-  constructor(private readonly transport: Transport) {}
+  /** Private team notes about a contact. */
+  readonly notes: ClientNotes;
+
+  constructor(private readonly transport: Transport) {
+    this.notes = new ClientNotes(transport);
+  }
+
+  /**
+   * Searches the contacts of the client's `workspace` by text (name, phone number or email), with filters for tags,
+   * WhatsApp status and one custom field. Answers one page and a `searchId` that keeps every result for 12 hours: pass
+   * it to `campaigns.audience.add`, `campaigns.audience.removeMany` or `clients.tag` to act on all of them. A read sent
+   * as POST: repeated after a failure.
+   */
+  async search(params: SearchClientsParams = {}, options: CallOptions = {}): Promise<ClientSearchResult> {
+    return this.transport.data("searchClients", { body: params }, options);
+  }
+
+  /**
+   * Adds tags to many contacts at once (`operation: "remove"` removes them), by id or phone number, or from a
+   * `searchId`, up to 500. The tags to add must exist: `InvalidRequestError` `TAG_NOT_FOUND` with `details.invalidTags`.
+   * Contacts the credential cannot change come back in `notFound`. Repeated after a failure: the contacts already tagged
+   * count as `unchangedCount`.
+   */
+  async tag(params: TagClientsParams, options: CallOptions = {}): Promise<TagClientsResult> {
+    return this.transport.data("tagClients", { body: params }, options);
+  }
 
   /**
    * One page of contacts, each with its `workspaceId`. A page may hold fewer than `limit`, even none, and still have a
@@ -138,6 +169,24 @@ export class Clients {
     options: CallOptions = {},
   ): AsyncGenerator<ClientConversation, void, undefined> {
     return paginate((pageToken) => this.conversations(identifier, { ...params, pageToken }, options));
+  }
+}
+
+/** `/v1/clients/{identifier}/notes`: the private team notes the inbox shows in the contact's panel. */
+export class ClientNotes {
+  constructor(private readonly transport: Transport) {}
+
+  /** The contact's latest notes (by id or phone number), newest first: `limit` 1 to 50 (default 20). */
+  async list(identifier: string, params: { limit?: number } = {}, options: CallOptions = {}): Promise<ClientNotesList> {
+    return this.transport.data("listClientNotes", { params: { identifier }, query: { limit: params.limit } }, options);
+  }
+
+  /**
+   * Writes a note about the contact (by id or phone number), up to 4,000 characters, as the credential's user. Teammates
+   * see it in the inbox; the contact never does. Sent once, never retried: a repeat would write it twice.
+   */
+  async add(identifier: string, note: string, options: CallOptions = {}): Promise<ClientNoteCreation> {
+    return this.transport.data("addClientNote", { params: { identifier }, body: { note } }, options);
   }
 }
 

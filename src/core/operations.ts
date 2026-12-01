@@ -87,9 +87,15 @@ import type {
   ClientConversationsAnswer,
   ClientDetail,
   ClientModerationResult,
+  ClientNoteCreation,
+  ClientNotesList,
+  ClientSearchResult,
   ClientUpdate,
   ClientUpsert,
   CreateClientParams,
+  SearchClientsParams,
+  TagClientsParams,
+  TagClientsResult,
   UpdateClientParams,
 } from "./clients-contract.js";
 import type { RescheduleMessageParams, ScheduledMessage, SendEmailParams, SendMessageParams, SendTemplateMessageParams, SentEmail, SentMessage } from "./messages-contract.js";
@@ -99,11 +105,26 @@ import type {
   CampaignAudienceInput,
   CampaignAudienceMember,
   CampaignAudienceRemoval,
+  CampaignAudienceSource,
+  CampaignAudienceSourceResult,
+  CampaignAudienceTarget,
+  CampaignAudienceTargetResult,
   CampaignDeletion,
+  CampaignDetail,
+  CampaignFunnel,
+  CampaignGoal,
+  CampaignGoalCreation,
+  CampaignGoalUpdate,
+  CampaignReport,
+  CampaignRunExport,
+  CampaignSendDecisions,
+  CampaignSendPreview,
   CampaignSendResult,
   CampaignUpdate,
+  CreateCampaignGoalParams,
   CreateCampaignParams,
   SendCampaignParams,
+  UpdateCampaignGoalParams,
   UpdateCampaignParams,
 } from "./campaigns-contract.js";
 import type {
@@ -290,6 +311,10 @@ export const handOperations = {
   moderateClient: spec("PATCH", "/v1/clients/{identifier}/moderation", body("ClientModerationRequest")),
   deleteClient: spec("DELETE", "/v1/clients/{identifier}"),
   listClientConversations: spec("GET", "/v1/clients/{clientId}/conversations", { query: optional("limit", "offset", "channelId", "agentId") }),
+  searchClients: spec("POST", "/v1/clients/search", body("SearchClientsParams", false)),
+  tagClients: spec("POST", "/v1/clients/tags", body("TagClientsParams")),
+  listClientNotes: spec("GET", "/v1/clients/{identifier}/notes", { query: optional("limit") }),
+  addClientNote: spec("POST", "/v1/clients/{identifier}/notes", { ...body("AddClientNoteParams"), statuses: [201] }),
 
   sendMessage: spec("POST", "/v1/messages", { ...body("SendMessageParams"), statuses: [200, 202] }),
   sendTemplateMessage: spec("POST", "/v1/messages/template", { ...body("SendTemplateMessageParams"), statuses: [200, 202] }),
@@ -308,7 +333,15 @@ export const handOperations = {
   addCampaignAudience: spec("POST", "/v1/campaigns/{campaignId}/audience", body("AddCampaignAudienceRequest")),
   clearCampaignAudience: spec("DELETE", "/v1/campaigns/{campaignId}/audience"),
   removeCampaignAudienceMember: spec("DELETE", "/v1/campaigns/{campaignId}/audience/{phoneNumber}"),
+  removeCampaignAudience: spec("POST", "/v1/campaigns/{campaignId}/audience/remove", body("CampaignAudienceTarget")),
+  previewCampaignSend: spec("POST", "/v1/campaigns/{campaignId}/send/preview", body("CampaignSendDecisions")),
   sendCampaign: spec("POST", "/v1/campaigns/{campaignId}/send", body("SendCampaignParams")),
+  listCampaignGoals: spec("GET", "/v1/campaigns/{campaignId}/goals"),
+  createCampaignGoal: spec("POST", "/v1/campaigns/{campaignId}/goals", { ...body("CreateCampaignGoalParams"), statuses: [200, 201] }),
+  updateCampaignGoal: spec("PATCH", "/v1/campaigns/{campaignId}/goals/{goalId}", body("UpdateCampaignGoalParams")),
+  getCampaignReport: spec("GET", "/v1/campaigns/{campaignId}/report", { query: optional("startDate", "endDate", "include") }),
+  getCampaignFunnel: spec("GET", "/v1/campaigns/{campaignId}/funnel", { query: optional("runId", "limit") }),
+  exportCampaignRun: spec("POST", "/v1/campaigns/{campaignId}/runs/{runId}/export"),
 
   listWhatsAppTemplates: spec("GET", "/v1/whatsapp/templates", { query: optional("status", "category", "name") }),
   getWhatsAppTemplate: spec("GET", "/v1/whatsapp/templates/{name}", { query: optional("workspace", "language", "wabaId") }),
@@ -495,6 +528,10 @@ export interface HandOperationTypes {
   moderateClient: { body: { status?: "active" | "blocked" } & BlockClientParams; data: ClientModerationResult };
   deleteClient: { body: undefined; data: MessageOnly };
   listClientConversations: { body: undefined; data: ClientConversationsAnswer };
+  searchClients: { body: SearchClientsParams; data: ClientSearchResult };
+  tagClients: { body: TagClientsParams; data: TagClientsResult };
+  listClientNotes: { body: undefined; data: ClientNotesList };
+  addClientNote: { body: { note: string }; data: ClientNoteCreation };
   sendMessage: { body: SendMessageParams; data: SentMessage };
   sendTemplateMessage: { body: SendTemplateMessageParams; data: SentMessage };
   sendEmail: { body: SendEmailParams; data: SentEmail };
@@ -504,14 +541,22 @@ export interface HandOperationTypes {
   cancelScheduledMessage: { body: undefined; data: ScheduledMessage };
   listCampaigns: { body: undefined; data: Campaign[] };
   createCampaign: { body: CreateCampaignParams; data: Campaign };
-  getCampaign: { body: undefined; data: Campaign };
+  getCampaign: { body: undefined; data: CampaignDetail };
   updateCampaign: { body: UpdateCampaignParams; data: CampaignUpdate };
   deleteCampaign: { body: undefined; data: CampaignDeletion };
   getCampaignAudience: { body: undefined; data: CampaignAudienceMember[] };
-  addCampaignAudience: { body: { clients: CampaignAudienceInput[] }; data: CampaignAudienceAddition };
+  addCampaignAudience: { body: { clients: CampaignAudienceInput[] } | CampaignAudienceSource; data: CampaignAudienceAddition | CampaignAudienceSourceResult };
   clearCampaignAudience: { body: undefined; data: CampaignAudienceRemoval };
   removeCampaignAudienceMember: { body: undefined; data: CampaignAudienceRemoval };
-  sendCampaign: { body: SendCampaignParams; data: CampaignSendResult | string };
+  removeCampaignAudience: { body: CampaignAudienceTarget; data: CampaignAudienceTargetResult };
+  previewCampaignSend: { body: CampaignSendDecisions; data: CampaignSendPreview };
+  sendCampaign: { body: SendCampaignParams; data: CampaignSendResult };
+  listCampaignGoals: { body: undefined; data: { goals: CampaignGoal[] } };
+  createCampaignGoal: { body: CreateCampaignGoalParams; data: CampaignGoalCreation };
+  updateCampaignGoal: { body: UpdateCampaignGoalParams; data: CampaignGoalUpdate };
+  getCampaignReport: { body: undefined; data: CampaignReport };
+  getCampaignFunnel: { body: undefined; data: CampaignFunnel };
+  exportCampaignRun: { body: undefined; data: CampaignRunExport };
   listWhatsAppTemplates: { body: undefined; data: WhatsAppTemplate[] };
   getWhatsAppTemplate: { body: undefined; data: WhatsAppTemplateDetail };
   getWhatsAppTemplateAnalytics: { body: undefined; data: WhatsAppTemplateAnalytics };
@@ -624,6 +669,19 @@ const AI_PROVIDER_TEST_MS = 210_000;
  */
 const FUNCTION_RUN_MS = 80_000;
 const FUNCTION_DEPLOY_MS = 160_000;
+/**
+ * A campaign send, its preview and the audience changes from a search, a tag or ids (and their removal) wait on
+ * Platica, which plans the send or resolves the contacts: the API gives it 120 s. The SDK waits a little longer, as for
+ * a channel.
+ */
+const CAMPAIGN_PLAN_MS = 130_000;
+/**
+ * A campaign's goals, report and funnel, and the contact search, wait on Platica: the API gives it 60 s. The SDK waits a
+ * little longer, as for a web chat.
+ */
+const CAMPAIGN_RESULTS_MS = 70_000;
+/** Exporting a run's recipients waits on Platica, which writes the CSV: the API gives it 300 s. */
+const RUN_EXPORT_MS = 310_000;
 
 /*
  * Channels: the API takes no retry key on `/v1/channels` (it does not pass one to Platica), so no channel change
@@ -690,6 +748,12 @@ const FUNCTION_DEPLOY_MS = 160_000;
  * clearing it, changing a tag, changing a custom field, changing a post or a thread, and searching (a read sent as
  * POST).
  *
+ * Also repeated as they are: previewing a campaign send (it sends nothing and writes nothing of the campaign; a repeat
+ * answers another `confirmation`, and each one authorizes a single send), adding or changing a campaign goal (a goal
+ * with the same name is answered again, `alreadyExisted: true`), removing contacts from an audience by search, ids or
+ * phone numbers, exporting a run (another file with the same rows, behind a new URL), searching contacts and tagging or
+ * untagging them in bulk (a repeat finds them tagged: `unchangedCount`).
+ *
  * Sent once, never retried: sending a message, a template or a campaign, publishing, replying, replying privately,
  * moderating a comment and sending a thread to the agent (each reaches a person or Meta), creating, changing and
  * deleting a template (Meta reviews it), creating a campaign or a tag (the API does not check names, so a repeat makes
@@ -738,6 +802,13 @@ const IDEMPOTENT: ReadonlySet<OperationId> = new Set<OperationId>([
   "addCampaignAudience",
   "clearCampaignAudience",
   "removeCampaignAudienceMember",
+  "removeCampaignAudience",
+  "previewCampaignSend",
+  "createCampaignGoal",
+  "updateCampaignGoal",
+  "exportCampaignRun",
+  "searchClients",
+  "tagClients",
   "updateTag",
   "updateCustomField",
   "updatePost",
@@ -795,6 +866,7 @@ const ONCE: ReadonlySet<OperationId> = new Set<OperationId>([
   "sendThreadToAgent",
   "updateEscalation",
   "addCaseNote",
+  "addClientNote",
 ]);
 
 const SLOW: ReadonlySet<OperationId> = new Set<OperationId>([
@@ -804,7 +876,6 @@ const SLOW: ReadonlySet<OperationId> = new Set<OperationId>([
   "createWebhook",
   "updateWebhook",
   "testWebhook",
-  "sendCampaign",
   "installAgentTemplate",
 ]);
 const CHANNEL_PROVIDER: ReadonlySet<OperationId> = new Set<OperationId>(["selectChannelAssets", "disconnectChannel", "deleteChannel"]);
@@ -814,6 +885,15 @@ const AI_PROVIDER_TEST: ReadonlySet<OperationId> = new Set<OperationId>(["connec
 const DATABASE: ReadonlySet<OperationId> = new Set<OperationId>(["testDatabase", "getDatabaseSchema", "queryDatabase"]);
 const FUNCTION_RUN: ReadonlySet<OperationId> = new Set<OperationId>(["testFunction", "runFunction"]);
 const FUNCTION_DEPLOY: ReadonlySet<OperationId> = new Set<OperationId>(["publishFunction", "rollbackFunction"]);
+const CAMPAIGN_PLAN: ReadonlySet<OperationId> = new Set<OperationId>(["previewCampaignSend", "sendCampaign", "addCampaignAudience", "removeCampaignAudience"]);
+const CAMPAIGN_RESULTS: ReadonlySet<OperationId> = new Set<OperationId>([
+  "listCampaignGoals",
+  "createCampaignGoal",
+  "updateCampaignGoal",
+  "getCampaignReport",
+  "getCampaignFunnel",
+  "searchClients",
+]);
 
 /**
  * The answers without `data`: the lists and reads of clients grouped by workspace, conversations, `messages.send` and
@@ -898,5 +978,8 @@ export function policyOf(operationId: OperationId): Policy {
   if (DATABASE.has(operationId)) return { retry, minTimeoutMs: DATABASE_MS };
   if (FUNCTION_RUN.has(operationId)) return { retry, minTimeoutMs: FUNCTION_RUN_MS };
   if (FUNCTION_DEPLOY.has(operationId)) return { retry, minTimeoutMs: FUNCTION_DEPLOY_MS };
+  if (CAMPAIGN_PLAN.has(operationId)) return { retry, minTimeoutMs: CAMPAIGN_PLAN_MS };
+  if (CAMPAIGN_RESULTS.has(operationId)) return { retry, minTimeoutMs: CAMPAIGN_RESULTS_MS };
+  if (operationId === "exportCampaignRun") return { retry, minTimeoutMs: RUN_EXPORT_MS };
   return SLOW.has(operationId) ? { retry, minTimeoutMs: OUTSIDE_CALL_MS } : { retry };
 }

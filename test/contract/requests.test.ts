@@ -520,6 +520,28 @@ const cases: Record<OperationId, Case> = {
     }),
     result: { data: [{ ...CONVERSATION, workspaceId: "ws1" }], nextPageToken: "o:15" },
   },
+  searchClients: {
+    call: (p) => p.clients.search({ query: "Ana", tags: ["vip"], whatsappStatus: "active", customFieldFilter: { fieldId: "f1", operator: "contains", value: "CDMX" }, page: 2, perPage: 50 }),
+    path: "/v1/clients/search",
+    body: { query: "Ana", tags: ["vip"], whatsappStatus: "active", customFieldFilter: { fieldId: "f1", operator: "contains", value: "CDMX" }, page: 2, perPage: 50 },
+  },
+  tagClients: {
+    call: (p) => p.clients.tag({ operation: "remove", tags: ["vip"], searchId: "s1", topN: 10 }),
+    path: "/v1/clients/tags",
+    body: { operation: "remove", tags: ["vip"], searchId: "s1", topN: 10 },
+  },
+  listClientNotes: {
+    call: (p) => p.clients.notes.list(clientId, { limit: 5 }),
+    path: `/v1/clients/${enc(clientId)}/notes`,
+    query: { limit: "5" },
+  },
+  addClientNote: {
+    call: (p) => p.clients.notes.add(clientId, "Prefers a call after 6 pm"),
+    path: `/v1/clients/${enc(clientId)}/notes`,
+    body: { note: "Prefers a call after 6 pm" },
+    answer: json(201, { status: "success", data: { marker: "addClientNote" } }),
+    result: { marker: "addClientNote" },
+  },
 
   // --- conversations ---
   listConversationsV2: {
@@ -700,10 +722,51 @@ const cases: Record<OperationId, Case> = {
     call: (p) => p.campaigns.audience.remove(campaignId, "+52 1"),
     path: `/v1/campaigns/${enc(campaignId)}/audience/${enc("+52 1")}`,
   },
+  removeCampaignAudience: {
+    call: (p) => p.campaigns.audience.removeMany(campaignId, { searchId: "s1", topN: 5 }),
+    path: `/v1/campaigns/${enc(campaignId)}/audience/remove`,
+    body: { searchId: "s1", topN: 5 },
+  },
+  previewCampaignSend: {
+    call: (p) =>
+      p.campaigns.previewSend(campaignId, { replyHandling: "agent", responderAgentId: "agent_2", senderChannelId: "wb-1", variables: ["client_firstname"], scheduledDates: ["2030-01-02T10:00:00Z"] }),
+    path: `/v1/campaigns/${enc(campaignId)}/send/preview`,
+    body: { replyHandling: "agent", responderAgentId: "agent_2", senderChannelId: "wb-1", variables: ["client_firstname"], scheduledDates: ["2030-01-02T10:00:00Z"] },
+  },
   sendCampaign: {
-    call: (p) => p.campaigns.send(campaignId, { channelId: "wb-1", responderAgentId: "agent_2", template: { params: ["20%"], scheduledDates: ["2030-01-02T10:00:00Z"] } }),
+    call: (p) => p.campaigns.send(campaignId, { confirmation: "tok-1", replyHandling: "none", senderChannelId: "wb-1", sendToProblematic: false }),
     path: `/v1/campaigns/${enc(campaignId)}/send`,
-    body: { channelId: "wb-1", responderAgentId: "agent_2", template: { params: ["20%"], scheduledDates: ["2030-01-02T10:00:00Z"] } },
+    body: { confirmation: "tok-1", replyHandling: "none", senderChannelId: "wb-1", sendToProblematic: false },
+  },
+  listCampaignGoals: {
+    call: (p) => p.campaigns.goals.list(campaignId),
+    path: `/v1/campaigns/${enc(campaignId)}/goals`,
+    answer: ok({ goals: [{ id: "g1", name: "Asked for a quote", criteria: "Asks for a price", status: "active" }] }),
+    result: [{ id: "g1", name: "Asked for a quote", criteria: "Asks for a price", status: "active" }],
+  },
+  createCampaignGoal: {
+    call: (p) => p.campaigns.goals.create(campaignId, { name: "Asked for a quote", criteria: "Asks for a price" }),
+    path: `/v1/campaigns/${enc(campaignId)}/goals`,
+    body: { name: "Asked for a quote", criteria: "Asks for a price" },
+  },
+  updateCampaignGoal: {
+    call: (p) => p.campaigns.goals.update(campaignId, "goal/1", { criteria: "Asks for a price or a quote" }),
+    path: `/v1/campaigns/${enc(campaignId)}/goals/${enc("goal/1")}`,
+    body: { criteria: "Asks for a price or a quote" },
+  },
+  getCampaignReport: {
+    call: (p) => p.campaigns.report(campaignId, { startDate: "2026-11-01", endDate: "2026-11-30", include: ["metrics", "goals"] }),
+    path: `/v1/campaigns/${enc(campaignId)}/report`,
+    query: { startDate: "2026-11-01", endDate: "2026-11-30", include: "metrics,goals" },
+  },
+  getCampaignFunnel: {
+    call: (p) => p.campaigns.funnel(campaignId, { runId: "run 1", limit: 3 }),
+    path: `/v1/campaigns/${enc(campaignId)}/funnel`,
+    query: { runId: "run 1", limit: "3" },
+  },
+  exportCampaignRun: {
+    call: (p) => p.campaigns.runs.export(campaignId, "run/1"),
+    path: `/v1/campaigns/${enc(campaignId)}/runs/${enc("run/1")}/export`,
   },
 
   // --- templates ---

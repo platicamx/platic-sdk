@@ -294,6 +294,10 @@ describe("the routes without OpenAPI are written by hand", () => {
       "moderateClient PATCH /v1/clients/{identifier}/moderation",
       "deleteClient DELETE /v1/clients/{identifier}",
       "listClientConversations GET /v1/clients/{clientId}/conversations",
+      "searchClients POST /v1/clients/search",
+      "tagClients POST /v1/clients/tags",
+      "listClientNotes GET /v1/clients/{identifier}/notes",
+      "addClientNote POST /v1/clients/{identifier}/notes",
       "sendMessage POST /v1/messages",
       "sendTemplateMessage POST /v1/messages/template",
       "sendEmail POST /v1/messages/email",
@@ -310,7 +314,15 @@ describe("the routes without OpenAPI are written by hand", () => {
       "addCampaignAudience POST /v1/campaigns/{campaignId}/audience",
       "clearCampaignAudience DELETE /v1/campaigns/{campaignId}/audience",
       "removeCampaignAudienceMember DELETE /v1/campaigns/{campaignId}/audience/{phoneNumber}",
+      "removeCampaignAudience POST /v1/campaigns/{campaignId}/audience/remove",
+      "previewCampaignSend POST /v1/campaigns/{campaignId}/send/preview",
       "sendCampaign POST /v1/campaigns/{campaignId}/send",
+      "listCampaignGoals GET /v1/campaigns/{campaignId}/goals",
+      "createCampaignGoal POST /v1/campaigns/{campaignId}/goals",
+      "updateCampaignGoal PATCH /v1/campaigns/{campaignId}/goals/{goalId}",
+      "getCampaignReport GET /v1/campaigns/{campaignId}/report",
+      "getCampaignFunnel GET /v1/campaigns/{campaignId}/funnel",
+      "exportCampaignRun POST /v1/campaigns/{campaignId}/runs/{runId}/export",
       "listWhatsAppTemplates GET /v1/whatsapp/templates",
       "getWhatsAppTemplate GET /v1/whatsapp/templates/{name}",
       "getWhatsAppTemplateAnalytics GET /v1/whatsapp/templates/{name}/analytics",
@@ -390,7 +402,7 @@ describe("the routes without OpenAPI are written by hand", () => {
       [...fromSpec(agents.spec), ...fromSpec(files.spec), ...fromSpec(support.spec), ...fromSpec(conversations.spec)].map((op) => `${op.method} ${op.path}`),
     );
     for (const op of Object.values(handOperations)) expect(documented.has(`${op.method} ${op.path}`)).toBe(false);
-    expect(Object.keys(operations)).toHaveLength(37 + 14 + 16 + 20 + 139 + 20);
+    expect(Object.keys(operations)).toHaveLength(37 + 14 + 16 + 20 + 151 + 20);
   });
 });
 
@@ -452,6 +464,7 @@ describe("how each operation is retried", () => {
         "sendThreadToAgent",
         // A second note, and an escalation change the API saves over the current version.
         "addCaseNote",
+        "addClientNote",
         "updateEscalation",
         // A repeated create answers NAME_TAKEN although the first one worked, a password sent again may be stored as
         // another secret, and a repeated delete answers 404.
@@ -480,7 +493,7 @@ describe("how each operation is retried", () => {
   it("no change of the routes of routes-v1.json carries a key: none of them reads one", () => {
     // The posts routes go further and answer 400 to an Idempotency-Key that is not a UUID, such as the SDK's.
     const handFromRoutes = Object.keys(handOperations).slice(Object.keys(handOperations).indexOf("listClients")) as OperationId[];
-    expect(handFromRoutes).toHaveLength(58);
+    expect(handFromRoutes).toHaveLength(70);
     for (const id of handFromRoutes) expect([id, policy(id)]).not.toEqual([id, "key"]);
     expect(handFromRoutes.filter((id) => operations[id].method !== "GET" && policy(id) === "idempotent").sort()).toEqual(
       [
@@ -495,12 +508,24 @@ describe("how each operation is retried", () => {
         "addCampaignAudience",
         "clearCampaignAudience",
         "removeCampaignAudienceMember",
+        // The same contacts out of the audience again.
+        "removeCampaignAudience",
+        // A preview sends nothing: a repeat answers another `confirmation`, and each one authorizes one send.
+        "previewCampaignSend",
+        // A goal with the same name is answered again (`alreadyExisted: true`).
+        "createCampaignGoal",
+        "updateCampaignGoal",
+        // Another file with the same rows, behind a new URL.
+        "exportCampaignRun",
+        // Tagged contacts again: they count as `unchangedCount`.
+        "tagClients",
         "updateTag",
         "updateCustomField",
         "updatePost",
         "updateCommentThread",
         // A search only reads; it is a POST for its body.
         "searchConversations",
+        "searchClients",
       ].sort(),
     );
   });
@@ -622,7 +647,17 @@ describe("how each operation is retried", () => {
         "updateWebchat",
         "publishWebchat",
         "deleteWebchat",
+        "previewCampaignSend",
         "sendCampaign",
+        "addCampaignAudience",
+        "removeCampaignAudience",
+        "listCampaignGoals",
+        "createCampaignGoal",
+        "updateCampaignGoal",
+        "getCampaignReport",
+        "getCampaignFunnel",
+        "exportCampaignRun",
+        "searchClients",
         "searchConversations",
         "searchConversationsV2",
         "publishComment",
@@ -643,8 +678,16 @@ describe("how each operation is retried", () => {
     for (const id of ["testFunction", "runFunction"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 80_000]);
     for (const id of ["publishFunction", "rollbackFunction"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 160_000]);
     expect(policyOf("testApiTool").minTimeoutMs).toBe(120_000);
-    // The API waits on Platica's backend for a campaign send without a limit of its own (its function stops at 540 s).
-    expect(policyOf("sendCampaign").minTimeoutMs).toBe(120_000);
+    // The API gives Platica 120 s to plan a campaign send (preview and send) and to resolve an audience change by source.
+    for (const id of ["previewCampaignSend", "sendCampaign", "addCampaignAudience", "removeCampaignAudience"] as const) {
+      expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 130_000]);
+    }
+    // The API gives Platica 60 s for a campaign's goals, report and funnel, and for the contact search.
+    for (const id of ["listCampaignGoals", "createCampaignGoal", "updateCampaignGoal", "getCampaignReport", "getCampaignFunnel", "searchClients"] as const) {
+      expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 70_000]);
+    }
+    // The API gives Platica 300 s to write a run's CSV.
+    expect(policyOf("exportCampaignRun").minTimeoutMs).toBe(310_000);
     // Installing a template waits on Platica, the agents service and Platica again, up to 60 s each.
     expect(policyOf("installAgentTemplate").minTimeoutMs).toBe(120_000);
     // The API gives the backend's search 120 s.

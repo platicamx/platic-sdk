@@ -57,11 +57,31 @@ export interface CreateCampaignParams {
   owners?: string[];
 }
 
+/** Where the template's button takes whoever taps it: a campaign's tracked link. */
+export interface CampaignCta {
+  /** A full `https://` (or `http://`) page. */
+  targetUrl: string;
+  /** The button's text, up to 60 characters. */
+  label: string | null;
+}
+
 /**
  * What `campaigns.update` changes. `language` alone changes the language version of the campaign's template: the
- * campaign reads it again and keeps it.
+ * campaign reads it again and keeps it. A new `message` (a template written as JSON, not picked by name) is a new
+ * draft: it never keeps the previous template's Meta id or approval.
  */
-export type UpdateCampaignParams = Partial<CreateCampaignParams>;
+export type UpdateCampaignParams = Partial<CreateCampaignParams> & {
+  /**
+   * The button's destination, a full `https://` page; each recipient gets their own signed link to it, and the click
+   * and the purchase are measured. An empty string leaves the current one. An unusable one is `InvalidRequestError`
+   * `INVALID_CTA`.
+   */
+  ctaTargetUrl?: string;
+  /** The button's text, up to 60 characters (longer is cut). Goes with `ctaTargetUrl`. */
+  ctaLabel?: string;
+  /** The destination as an object; `null` removes it. `ctaTargetUrl` wins when both come. */
+  cta?: { targetUrl: string; label?: string | null } | null;
+};
 
 /** `campaigns.update`: the fields it changed and the new `lastUpdate`. */
 export interface CampaignUpdate {
@@ -74,6 +94,44 @@ export interface CampaignUpdate {
   language?: string;
   wabaId?: string;
   lastUpdate: string;
+  /** When the change set or removed the button's destination. */
+  cta?: CampaignCta | null;
+  /** When a new `message` became the campaign's template: `DRAFT` until it is sent to Meta's review. */
+  templateStatus?: string;
+}
+
+/** The template a campaign has selected, as `campaigns.get` shows it. */
+export interface CampaignTemplateSummary {
+  name: string | null;
+  language: string | null;
+  category: string | null;
+  /** Meta's status in capitals: `APPROVED`, `PENDING`, `REJECTED`…, or `DRAFT` when it was never sent to review. */
+  status: string;
+  /** Meta's id, when it has one. */
+  id: string | null;
+  wabaId: string | null;
+  components: unknown[];
+}
+
+/** A template the campaign sent to Meta's review (`templates.create` with `campaignId`), newest first. */
+export interface CampaignTemplateSubmission {
+  id: string;
+  name: string | null;
+  language: string | null;
+  category: string | null;
+  status: string | null;
+  wabaId: string | null;
+  submittedAt: string | null;
+}
+
+/**
+ * `campaigns.get`: the campaign with what is needed to tell what is missing before sending: the selected template, the
+ * button's destination and the templates it sent to review (up to 20).
+ */
+export interface CampaignDetail extends Campaign {
+  template: CampaignTemplateSummary | null;
+  cta: CampaignCta | null;
+  templateSubmissions: CampaignTemplateSubmission[];
 }
 
 /** `campaigns.delete`. */
@@ -125,6 +183,44 @@ export interface CampaignAudienceInput {
   name: string;
 }
 
+/**
+ * Contacts to add to an audience from one source, without listing them: every result of a `clients.search`
+ * (`searchId`, or only its first `topN`), every contact with a tag, or contact ids. With `dryRun: true` it only counts
+ * how many would be added.
+ */
+export type CampaignAudienceSource = { searchId: string; topN?: number; dryRun?: boolean } | { tag: string; dryRun?: boolean } | { clientIds: string[]; dryRun?: boolean };
+
+/** `campaigns.audience.add` from a source: what Platica counted. The counts it did not report are left out. */
+export interface CampaignAudienceSourceResult {
+  source: "search" | "tag" | "client_ids";
+  dryRun: boolean;
+  message: string | null;
+  added?: number;
+  created?: number;
+  updated?: number;
+  skipped?: number;
+  /** Up to 10 of the problems Platica found. */
+  errors?: unknown[];
+  /** With `dryRun`: what would be added. */
+  preview?: Record<string, unknown>;
+}
+
+/**
+ * Contacts to take out of an audience, all at once: every result of a `clients.search` (`searchId`, or only its first
+ * `topN`), contact ids or phone numbers (up to 5,000).
+ */
+export type CampaignAudienceTarget = { searchId: string; topN?: number } | { clientIds: string[] } | { phoneNumbers: string[] };
+
+/** `campaigns.audience.removeMany`. The contacts stay in the workspace. */
+export interface CampaignAudienceTargetResult {
+  target: "search" | "client_ids" | "phones";
+  message: string | null;
+  removed?: number;
+  notFound?: number;
+  invalidPhoneCount?: number;
+  errors?: unknown[];
+}
+
 /** `campaigns.audience.add`. */
 export interface CampaignAudienceAddition {
   addedCount: number;
@@ -140,66 +236,217 @@ export interface CampaignAudienceRemoval {
   removedCount: number;
 }
 
-/** A dynamic button of the campaign's template: the value of its variable, or the flow it opens. */
-export interface CampaignButtonValue {
-  /** Position of the button in the template, from 0. */
-  index: number;
-  text?: string;
-  type?: "button";
-  sub_type?: "url" | "phone_number" | "quick_reply" | "otp" | "flow";
-  /** Required for a flow button. */
-  flow_id?: string | number;
-  placeholder?: string;
-  /** Required for a button that is not a flow. */
-  parameters?: Array<{ type: string; text: string; url?: string; selectedFields?: string[] }>;
-}
+/**
+ * The decisions of a campaign send, the same in `campaigns.previewSend` and `campaigns.send`. The template, its buttons
+ * and the button's destination come from the campaign (`campaigns.update`); they are not sent here.
+ */
+export type CampaignSendDecisions = {
+  /** The channel that sends, with its prefix (`wb-…`), from the same WhatsApp account as the campaign's template. */
+  senderChannelId: string;
+  /** Value of each `{{n}}` of the template's body, in order: a contact key (`client_firstname`…), a custom field or fixed text. */
+  variables?: readonly string[];
+  /** Also send to contacts Meta is limiting by volume (those sends usually fail). Default false. */
+  sendToProblematic?: boolean;
+  /** ISO moments with a time zone, in the future. Each one is another full send to the same audience. Empty: now. */
+  scheduledDates?: readonly string[];
+} &
+  /** An agent answers the replies. */
+  (
+    | { replyHandling: "agent"; responderAgentId: string }
+    /** Nobody answers: the replies stay in the inbox. */
+    | { replyHandling: "none"; responderAgentId?: undefined }
+  );
 
-/** What `campaigns.send` sends. */
-export interface SendCampaignParams {
-  /** The channel that sends, with its prefix (`wb-…`). */
-  channelId: string;
-  /**
-   * The agent that answers the replies. Left out, a channel with its prefix leaves the conversations without an agent
-   * (the channel's default agent is not used); null forces none.
-   */
-  responderAgentId?: string | null;
-  template: {
-    /** Default: the campaign's template. */
-    name?: string;
-    /** Values of the body's variables, in order. */
-    params?: string[];
-    /** The header's media, when the template has one. */
-    type?: "image" | "video" | "document";
-    /** URL of the header's media. */
-    file?: string;
-    buttons?: CampaignButtonValue[];
-    /** Also send to contacts whose last message failed. Default false. */
-    sendToProblematic?: boolean;
-    /** Also send to contacts WhatsApp could not deliver to. Default false. */
-    sendToUndeliverable?: boolean;
-    /** Send at these moments instead of now. */
-    scheduledDates?: string[];
+/** What `campaigns.send` sends: the preview's `confirmation` and the same decisions as that preview. */
+export type SendCampaignParams = CampaignSendDecisions & {
+  /** The `confirmation` of `campaigns.previewSend`. One send, within 30 minutes. */
+  confirmation: string;
+};
+
+/**
+ * `campaigns.previewSend`: what would go out, without sending. Platica writes it in Spanish for whoever must approve
+ * it. `confirmation` comes only when the send can go out from the API: with `requiere_autorizacion: true` (more than
+ * 5,000 messages in 24 hours) a person launches it from the campaign's dashboard. Fields Platica adds later reach you
+ * at runtime.
+ */
+export interface CampaignSendPreview {
+  /** The one-time token `campaigns.send` needs. Absent when `requiere_autorizacion` is true. */
+  confirmation?: string;
+  requiere_autorizacion: boolean;
+  /** Why it needs a person, when it does. */
+  autorizacion?: Record<string, unknown>;
+  /** One line: recipients, cost and when. */
+  resumen: string;
+  destinatarios: {
+    reciben: number;
+    activos?: number;
+    con_restricciones_meta?: number;
+    excluidos?: number;
+    bloqueados?: number;
+    numero_no_entregable?: number;
+    /** Contacts that opted out of marketing: they are left out and cannot be included from the API. */
+    baja_de_marketing?: number;
+    nota_bajas?: string | null;
+    [key: string]: unknown;
   };
+  canal: { channelId: string; numero?: string | null; nombre?: string | null; wabaId?: string | null; tier?: string | null };
+  plantilla: { nombre: string | null; idioma?: string | null; categoria?: string | null; estado?: string | null };
+  /** Who answers the replies, in words. */
+  respuestas: string;
+  /** The button's destination, when the campaign has one. */
+  enlace_medido: { destino: string; nota?: string } | null;
+  /** The message rendered for some real contacts. */
+  mensaje: unknown;
+  /** Variables that came out empty in those samples. */
+  variables_sin_resolver: unknown;
+  costo_estimado_antes_de_iva_mxn: number;
+  costo_estimado_mxn: number;
+  envios_programados: number;
+  mensajes_en_total: number;
+  avisos: unknown[];
+  siguiente_paso: string;
+  [key: string]: unknown;
 }
 
 /**
- * `campaigns.send`: what Platica answered, as it came. A send that Platica skipped is still HTTP 200, with
- * `success: false`, `skipped: true` and `reason`: look at them before taking it as sent.
+ * `campaigns.send`: the send is queued (or scheduled), not finished; the messages go out afterwards. Progress is in
+ * `campaigns.funnel`.
  */
 export interface CampaignSendResult {
-  message?: string;
-  success?: boolean;
-  skipped?: boolean;
-  reason?: string;
-  total?: number;
-  successful?: number;
-  failed?: number;
-  excludedBlocked?: number;
-  skippedDuplicates?: number;
-  failedDetails?: unknown[];
-  /** With `scheduledDates`: each moment, local and UTC. */
-  scheduled?: Array<{ local: string; utc: string }>;
-  timezone?: string;
-  continued?: boolean;
+  estado: "encolado" | "programado" | (string & {});
+  /** The run of the first (or only) send. */
+  runId: string;
+  /** With several `scheduledDates`: one run per date. */
+  runIds?: string[];
+  programado: string[] | null;
+  destinatarios: number;
+  envios?: number;
+  destinatarios_totales?: number;
+  canal: string;
+  plantilla: string | null;
+  respuestas: string;
+  destino_medido?: string;
+  siguiente_paso?: string;
+  [key: string]: unknown;
+}
+
+/** A goal of a campaign: what is measured in its conversations. */
+export interface CampaignGoal {
+  id: string;
+  name: string;
+  /** How a conversation shows the goal was met. */
+  criteria: string | null;
+  status: string | null;
+}
+
+/** What `campaigns.goals.create` takes. */
+export interface CreateCampaignGoalParams {
+  /** Up to 120 characters. */
+  name: string;
+  /** Up to 2,000 characters. */
+  criteria: string;
+}
+
+/** `campaigns.goals.create`: the goal, or the one the campaign already had with that name (`alreadyExisted: true`). */
+export interface CampaignGoalCreation extends CampaignGoal {
+  alreadyExisted: boolean;
+}
+
+/** What `campaigns.goals.update` changes: `name`, `criteria` or both. */
+export type UpdateCampaignGoalParams = { name: string; criteria?: string } | { name?: string; criteria: string };
+
+/** `campaigns.goals.update`: the goal as Platica answered it, or the id and the changes when it answered none. */
+export interface CampaignGoalUpdate {
+  id: string;
+  name?: string;
+  criteria?: string | null;
+  status?: string | null;
+}
+
+/** The sections of a campaign report. */
+export type CampaignReportSection = "metrics" | "chart" | "goals";
+
+/** Range and sections of `campaigns.report`. Without dates, the current month. */
+export type CampaignReportParams = {
+  /** Which sections to compute; all of them when left out. */
+  include?: readonly CampaignReportSection[];
+} & ({ startDate: string; endDate: string } | { startDate?: undefined; endDate?: undefined });
+
+/** `campaigns.report`: only the sections asked for come. Dates are in Mexico City's time. */
+export interface CampaignReport {
+  filtersApplied: { timezone: string; startDate: string; endDate: string; include: Record<CampaignReportSection, boolean> };
+  metrics?: { transactions: number; conversations: number; conversionRate: number };
+  /** Messages per day. */
+  chartData?: Array<{ date: string; value: number; group: string }>;
+  /** Each active goal, most met first. */
+  goals?: Array<{ id: string; name: string; criteria: string | null; count: number; percentage: number; totalConversations: number }>;
+  [key: string]: unknown;
+}
+
+/** Which runs `campaigns.funnel` reads. */
+export interface CampaignFunnelParams {
+  /** One run. Without it, the latest ones. */
+  runId?: string;
+  /** How many of the latest runs, 1 to 10 (default 5). */
+  limit?: number;
+}
+
+/** One run (one send) of a campaign: sent → delivered → read → click → purchase. */
+export interface CampaignRunFunnel {
+  runId: string;
+  status: string | null;
+  templateName: string | null;
+  creationDate: string | null;
+  scheduledDate: string | null;
+  recipients: number;
+  /** Distinct people at each step; nothing is inferred (a click without a read receipt does not count as read). */
+  funnel: {
+    sentUnique: number;
+    deliveredUnique: number;
+    readUnique: number;
+    failedUnique: number;
+    repliedUnique: number;
+    clickedUnique: number;
+    purchasedUnique: number;
+  };
+  /** Percentages with one decimal, null without a denominator. */
+  rates: { deliveredOverSent: number | null; readOverDelivered: number | null; clickedOverDelivered: number | null; purchasedOverClicked: number | null };
+  /**
+   * Amounts in cents. `ordersLinked` / `revenueLinkedCents` are purchases attributed by the link; `ordersMatched` /
+   * `revenueMatchedCents` are matched by phone or email without a click, an estimate never to be added to the first.
+   */
+  money: { matchedIsEstimate: true; [key: string]: unknown };
+  /** Null while the run is in flight. */
+  intensity: { repliesTotal: number | null; clicksHuman: number | null; clicksPrefetch: number | null } | null;
+  reconciledAt: string | null;
+}
+
+/** `campaigns.funnel`: Platica's message and its runs (none when the campaign never sent). */
+export interface CampaignFunnel {
+  message: string;
+  data: { campaignId: string; runs: CampaignRunFunnel[] };
+}
+
+/**
+ * `campaigns.runs.export`: a CSV, one row per recipient of the run, behind a signed URL that expires in an hour. It
+ * carries customers' phone numbers: keep it out of logs and chats. Read `warnings` before using it.
+ */
+export interface CampaignRunExport {
+  campaignId: string;
+  runId: string;
+  runStatus: string | null;
+  templateName: string | null;
+  rowCount: number;
+  /** False when the run's recipient list may still change. */
+  complete: boolean;
+  warnings: string[];
+  estimatedPurchaseCount: number;
+  columns: string[];
+  /** Pass it as it is when importing a segment of the file back as an audience. */
+  columnMapping: unknown;
+  downloadUrl: string;
+  expiresAt: string;
+  generatedAt: string;
+  runCreationDate: string | null;
   [key: string]: unknown;
 }

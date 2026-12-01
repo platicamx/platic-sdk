@@ -5,15 +5,18 @@ import {
   NotFoundError,
   Platic,
   PlaticApiError,
+  PlaticConnectionError,
   type ClientConversation,
   type ClientDetail,
   type ClientListItem,
   type ClientModerationResult,
   type ClientOptions,
+  type ClientSearchResult,
   type ClientUpdate,
   type ClientUpsert,
   type CreateClientParams,
   type Page,
+  type TagClientsResult,
 } from "../../src/index.js";
 import { calls, dropped, fail, failWith, fakeFetch, json, ok } from "./fake-fetch.js";
 
@@ -297,5 +300,47 @@ describe("clients.conversations and iterateConversations", () => {
     const { fetch, sent } = fakeFetch();
     await expect(client(fetch).clients.conversations("c1", { pageToken: "abc" })).rejects.toThrow(/pageToken/);
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("clients.search, tag and notes", () => {
+  it("search sends the filters as the body and returns the page with its searchId; a lost answer is repeated", async () => {
+    const found = {
+      message: null,
+      totalFound: 2,
+      results: [{ id: "c1" }],
+      pagination: null,
+      searchId: "s1",
+      searchExpiresAt: "2026-12-02T00:00:00.000Z",
+      searchCachedHits: 2,
+    } as ClientSearchResult;
+    const { fetch, sent } = fakeFetch(dropped(), ok(found));
+    const result = await client(fetch).clients.search({ query: "Ana", tags: ["vip"], perPage: 50 });
+    expectTypeOf(result).toEqualTypeOf<ClientSearchResult>();
+    expect(result).toEqual(found);
+    expect(calls(sent)).toEqual(["POST /v1/clients/search", "POST /v1/clients/search"]);
+    expect(sent[1]!.body).toEqual({ query: "Ana", tags: ["vip"], perPage: 50 });
+  });
+
+  it("tag takes the contacts by id or from a search, and needs one of them", async () => {
+    const tagged: TagClientsResult = { operation: "add", tags: ["vip"], updatedCount: 1, unchangedCount: 0, notFound: ["5215500000000"] };
+    const { fetch, sent } = fakeFetch(ok(tagged));
+    await expect(client(fetch).clients.tag({ tags: ["vip"], clientIds: ["c1", "5215500000000"] })).resolves.toEqual(tagged);
+    expect(sent[0]!.body).toEqual({ tags: ["vip"], clientIds: ["c1", "5215500000000"] });
+    // @ts-expect-error clientIds or searchId
+    const neither: Parameters<Platic["clients"]["tag"]>[0] = { tags: ["vip"] };
+    expect(neither).toBeDefined();
+  });
+
+  it("notes.list reads the latest notes; notes.add writes one and is sent once", async () => {
+    const note = { id: "n1", content: "Prefers a call", userName: "Ana", userId: "u1", creationDate: null, lastUpdate: null, images: [], files: [] };
+    const { fetch, sent } = fakeFetch(ok({ clientId: "c1", notes: [note] }), ok({ clientId: "c1", note }, 201), dropped());
+    const platic = client(fetch);
+    await expect(platic.clients.notes.list("+52 1", { limit: 5 })).resolves.toEqual({ clientId: "c1", notes: [note] });
+    await expect(platic.clients.notes.add("c1", "Prefers a call")).resolves.toEqual({ clientId: "c1", note });
+    await expect(platic.clients.notes.add("c1", "Again")).rejects.toBeInstanceOf(PlaticConnectionError);
+    expect(calls(sent)).toEqual(["GET /v1/clients/%2B52%201/notes", "POST /v1/clients/c1/notes", "POST /v1/clients/c1/notes"]);
+    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({ limit: "5" });
+    expect(sent[1]!.body).toEqual({ note: "Prefers a call" });
   });
 });

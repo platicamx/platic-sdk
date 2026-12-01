@@ -275,6 +275,10 @@ export const sdkOperations: Record<OperationId, SdkOperation> = {
   moderateClient: { sdk: "clients.block", example: async (platic) => { await platic.clients.block("client_123", { reason: "Abusive messages" }); } },
   deleteClient: { sdk: "clients.delete", example: async (platic) => { await platic.clients.delete("client_123"); } },
   listClientConversations: { sdk: "clients.conversations", example: async (platic) => { await platic.clients.conversations("client_123", { limit: 20 }); } },
+  searchClients: { sdk: "clients.search", example: async (platic) => { await platic.clients.search({ query: "Ana", tags: ["vip"] }); } },
+  tagClients: { sdk: "clients.tag", example: async (platic) => { await platic.clients.tag({ tags: ["spring_sale"], searchId: "search_123" }); } },
+  listClientNotes: { sdk: "clients.notes.list", example: async (platic) => { await platic.clients.notes.list("client_123"); } },
+  addClientNote: { sdk: "clients.notes.add", example: async (platic) => { await platic.clients.notes.add("client_123", "Prefers a call after 6 pm."); } },
 
   // Conversations
   listConversationsV2: { sdk: "conversations.list", example: async (platic) => { await platic.conversations.list({ channelId: "wb-123", status: ["active"] }); } },
@@ -350,7 +354,32 @@ export const sdkOperations: Record<OperationId, SdkOperation> = {
   addCampaignAudience: { sdk: "campaigns.audience.add", example: async (platic) => { await platic.campaigns.audience.add("campaign_123", [{ phoneNumber: "5215512345678", name: "Ana López" }]); } },
   clearCampaignAudience: { sdk: "campaigns.audience.clear", example: async (platic) => { await platic.campaigns.audience.clear("campaign_123"); } },
   removeCampaignAudienceMember: { sdk: "campaigns.audience.remove", example: async (platic) => { await platic.campaigns.audience.remove("campaign_123", "5215512345678"); } },
-  sendCampaign: { sdk: "campaigns.send", example: async (platic) => { await platic.campaigns.send("campaign_123", { channelId: "wb-123", template: { params: ["20%"] } }); } },
+  removeCampaignAudience: { sdk: "campaigns.audience.removeMany", example: async (platic) => { await platic.campaigns.audience.removeMany("campaign_123", { phoneNumbers: ["5215512345678"] }); } },
+  previewCampaignSend: {
+    sdk: "campaigns.previewSend",
+    example: async (platic) => {
+      await platic.campaigns.previewSend("campaign_123", { replyHandling: "agent", responderAgentId: "agent_123", senderChannelId: "wb-123", variables: ["client_firstname"] });
+    },
+  },
+  sendCampaign: {
+    sdk: "campaigns.send",
+    example: async (platic) => {
+      const preview = await platic.campaigns.previewSend("campaign_123", { replyHandling: "none", senderChannelId: "wb-123" });
+      if (preview.confirmation) await platic.campaigns.send("campaign_123", { replyHandling: "none", senderChannelId: "wb-123", confirmation: preview.confirmation });
+    },
+  },
+  listCampaignGoals: { sdk: "campaigns.goals.list", example: async (platic) => { await platic.campaigns.goals.list("campaign_123"); } },
+  createCampaignGoal: {
+    sdk: "campaigns.goals.create",
+    example: async (platic) => { await platic.campaigns.goals.create("campaign_123", { name: "Asked for a quote", criteria: "The customer asks for a price." }); },
+  },
+  updateCampaignGoal: {
+    sdk: "campaigns.goals.update",
+    example: async (platic) => { await platic.campaigns.goals.update("campaign_123", "goal_123", { criteria: "The customer asks for a price or a quote." }); },
+  },
+  getCampaignReport: { sdk: "campaigns.report", example: async (platic) => { await platic.campaigns.report("campaign_123", { startDate: "2026-11-01", endDate: "2026-11-30" }); } },
+  getCampaignFunnel: { sdk: "campaigns.funnel", example: async (platic) => { await platic.campaigns.funnel("campaign_123"); } },
+  exportCampaignRun: { sdk: "campaigns.runs.export", example: async (platic) => { await platic.campaigns.runs.export("campaign_123", "run_123"); } },
 
   // Templates
   listWhatsAppTemplates: { sdk: "whatsapp.templates.list", example: async (platic) => { await platic.whatsapp.templates.list(); } },
