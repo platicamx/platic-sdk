@@ -250,6 +250,14 @@ export interface CreateWhatsAppTemplateParams {
   wabaId?: string;
   /** Lets Meta file it under the category it considers right instead of rejecting it. */
   allowCategoryChange?: boolean;
+  /**
+   * The campaign the template is for: it is kept among the templates that campaign sent to review
+   * (`campaigns.get` shows them) and goes to the campaign's WhatsApp account unless `wabaId` names another.
+   * `NotFoundError` `CAMPAIGN_NOT_FOUND` when the campaign does not exist.
+   */
+  campaignId?: string;
+  /** Only with `campaignId`: true makes it the campaign's selected template. By default the selected one is kept. */
+  associateWithCampaign?: boolean;
 }
 
 /**
@@ -284,6 +292,9 @@ export interface WhatsAppTemplateWrite extends WhatsAppTemplate {
   wabaId: string;
   /** What to do next, in words: wait until `status` is `APPROVED`, then send it with `messages.sendTemplate`. */
   nextStep: string;
+  /** With `campaignId` on create: the campaign, and whether the template became its selected one. */
+  campaignId?: string;
+  associatedWithCampaign?: boolean;
 }
 
 /** What `templates.delete` removed. */

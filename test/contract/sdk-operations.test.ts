@@ -68,6 +68,10 @@ function api(request: SentRequest): Response {
       return ok({ name: "order_update", status: "PENDING" }, op.statuses[0]);
     case "listScheduledMessages":
       return json(200, { messages: [], count: 0 });
+    case "previewCampaignSend":
+      return ok({ confirmation: "confirmation_123", requiere_autorizacion: false, resumen: "3 recipients" });
+    case "listCampaignGoals":
+      return ok({ goals: [] });
   }
   if (op.statuses[0] === 204) return noContent();
   if (op.paged) return page([]);

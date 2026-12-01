@@ -196,3 +196,87 @@ export interface ClientConversationsAnswer {
     conversations: Array<Omit<ConversationSummary, "workspaceId">>;
   }>;
 }
+
+/** What `clients.search` looks for, in the client's `workspace`. Every filter is optional. */
+export interface SearchClientsParams {
+  /** Free text: name, phone number or email. Up to 200 characters. */
+  query?: string;
+  /** An exact phone number (its variants are tried). */
+  phone?: string;
+  /** Contacts with at least one of these tags (up to 10). */
+  tags?: string[];
+  /** The contact's WhatsApp status, such as `active` or `opted_out`. */
+  whatsappStatus?: string;
+  /** By the value of one custom field; for an options field, the option's label. */
+  customFieldFilter?: { fieldId: string; operator?: "eq" | "contains"; value: string };
+  /** 1 to 1,000. */
+  page?: number;
+  /** 1 to 250 (default 25). */
+  perPage?: number;
+}
+
+/**
+ * `clients.search`: one page of contacts and a `searchId` that keeps every result for 12 hours, to add them to a
+ * campaign's audience (`campaigns.audience.add`) or tag them (`clients.tag`) without copying the list.
+ */
+export interface ClientSearchResult {
+  message: string | null;
+  totalFound: number;
+  /** The contacts of this page, as the search keeps them. */
+  results: Array<Record<string, unknown>>;
+  pagination: Record<string, unknown> | null;
+  /** Null when the credential cannot keep a search (a read-only guide). */
+  searchId: string | null;
+  searchExpiresAt: string | null;
+  /** How many results the `searchId` keeps. */
+  searchCachedHits: number;
+  options?: unknown[];
+}
+
+/**
+ * What `clients.tag` takes: the tags, and the contacts by id or phone number (`clientIds`), from a search
+ * (`searchId`, or only its first `topN`), or both, up to 500 contacts in all.
+ */
+export type TagClientsParams = {
+  /** `add` (default) or `remove`. The tags to add must exist in the workspace (`tags.create`); removing an unknown one is harmless. */
+  operation?: "add" | "remove";
+  /** 1 to 20 tag names. */
+  tags: string[];
+} & ({ clientIds: string[]; searchId?: string; topN?: number } | { searchId: string; topN?: number; clientIds?: string[] });
+
+/** `clients.tag`: how many contacts changed, how many already were as asked, and the ones not found. */
+export interface TagClientsResult {
+  operation: "add" | "remove";
+  tags: string[];
+  updatedCount: number;
+  unchangedCount: number;
+  /** The ids or phone numbers that match no contact the credential can change. */
+  notFound: string[];
+}
+
+/** A private team note about a contact, as the inbox shows it in the contact's panel. */
+export interface ClientNote {
+  id: string;
+  /** The text as it was written. */
+  content: string;
+  /** The author's name when the note was written. */
+  userName: string | null;
+  userId: string | null;
+  creationDate: string | null;
+  lastUpdate: string | null;
+  /** Attachments added from the inbox. */
+  images: unknown[];
+  files: unknown[];
+}
+
+/** `clients.notes.list`: the contact's id and its latest notes, newest first. */
+export interface ClientNotesList {
+  clientId: string;
+  notes: ClientNote[];
+}
+
+/** `clients.notes.add`: the contact's id and the note written. */
+export interface ClientNoteCreation {
+  clientId: string;
+  note: ClientNote;
+}
