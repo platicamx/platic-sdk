@@ -1,0 +1,14 @@
+# Written by tools, not by hand.
+dist/
+coverage/
+node_modules/
+package-lock.json
+src/generated/
+.test-output/
+
+# Copies of the API's OpenAPI documents (see openapi/SOURCE.md): kept byte for byte.
+openapi/*.json
+
+# Maintained by the API contract work; formatted where they are produced.
+test/contract/api-routes.test.ts
+test/contract/api-routes-exceptions.ts

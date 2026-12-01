@@ -1,0 +1,6038 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Platica Escalations and Cases API",
+    "version": "1.0.0-draft",
+    "description": "Escalations (when the agent escalates, what it collects, priority, who handles it, whether the agent keeps replying) and cases (each time a conversation was escalated to a person, with its log). The workspace comes from the credential. Expected outcomes (missing_fields, duplicate_open, already_accepted, already_closed, unchanged) are 200 with `result`. Webhooks: case.created, case.updated, case.assigned, case.note.created and case.closed (`CaseWebhookPayload`)."
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/escalations": {
+      "get": {
+        "operationId": "listEscalations",
+        "summary": "List escalations",
+        "description": "Without `ids`, the active ones (plus archived with `includeArchived`). With `ids`, those (archived only with `includeArchived`).",
+        "tags": [
+          "Escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EscalationIds"
+          },
+          {
+            "$ref": "#/components/parameters/IncludeArchived"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The escalations, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Escalation"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createEscalation",
+        "summary": "Create an escalation",
+        "tags": [
+          "Escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new escalation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Escalation"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The new escalation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Escalation"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/escalations/{escalationId}": {
+      "get": {
+        "operationId": "getEscalation",
+        "summary": "Get an escalation",
+        "tags": [
+          "Escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EscalationId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The escalation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Escalation"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateEscalation",
+        "summary": "Change an escalation",
+        "description": "Each section that comes replaces the whole section. The API reads the current version and sends it; if someone wrote in between it reads again, and after three attempts answers 409 CONFLICT. The last write wins.",
+        "tags": [
+          "Escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EscalationId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscalationPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The escalation after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Escalation"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/escalations/{escalationId}/archive": {
+      "post": {
+        "operationId": "archiveEscalation",
+        "summary": "Archive an escalation",
+        "description": "Idempotent. Open cases of the escalation stay open.",
+        "tags": [
+          "Escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/EscalationId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The archived escalation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Escalation"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/cases": {
+      "get": {
+        "operationId": "listCases",
+        "summary": "List cases",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ContactId"
+          },
+          {
+            "$ref": "#/components/parameters/ConversationIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/ThreadIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/StatusQuery"
+          },
+          {
+            "$ref": "#/components/parameters/EscalationIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AssigneeId"
+          },
+          {
+            "$ref": "#/components/parameters/PriorityQuery"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/PageToken"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of cases, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data",
+                    "nextPageToken"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Case"
+                      }
+                    },
+                    "nextPageToken": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "`pageToken` of the next page; null on the last one."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "openCase",
+        "summary": "Open a case",
+        "description": "Opens a case. Data linked to contact custom fields (`customFieldId`) is filled from the contact first. 201 when it opened now; 200 for every other result: `opened` replayed, `duplicate_open` (the client already has an open case of that escalation, in this conversation or another: `caseId` and `conversationId`; add a note to it), `missing_fields` (nothing was written) and `manual_not_allowed` (the escalation has `allowManual: false`: only the agent escalates with it). `escalation_not_linked` only answers an agent escalating, never this API. `conversation` says how the conversation (or the comment thread and its post) was left; when it changed, this API emits `conversation.operation.updated` and `conversation.owners.updated` with `source: api.case.opened`.",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenCaseCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "opened, duplicate_open, missing_fields or escalation_not_linked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OpenCaseResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "opened, duplicate_open, missing_fields or escalation_not_linked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OpenCaseResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}": {
+      "get": {
+        "operationId": "getCase",
+        "summary": "Get a case with its log",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The case and its events, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CaseDetail"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCase",
+        "summary": "Change priority, assignees, fields or summary",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCaseCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "updated, or unchanged when nothing moved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateCaseResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "description": "Changes the priority, the people in charge (`assigneeIds` replaces the list), the data (merged; `null` removes one) or the summary of an open case. `unchanged` changed nothing. New people in charge join `owners` of the case's conversation and its related ones: on `updated`, this API emits `conversation.owners.updated` with `source: api.case.assigned` for each one whose owners changed."
+      }
+    },
+    "/v1/cases/{caseId}/accept": {
+      "post": {
+        "operationId": "acceptCase",
+        "summary": "Take a case",
+        "description": "Takes the case: it is assigned to the person who takes it. An API key names that person with `userId` (a user id or a member's email); a person (OAuth) takes it for themselves. The conversation becomes `supervised`: a person handles it. With `notifyCustomer: true` the answer says so, but this API never messages the customer: send the notice through your own channel (for example the conversation's messages API). When `conversation` changed, this API emits `conversation.operation.updated` and `conversation.owners.updated` with `source: api.case.accepted`.",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptCaseCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "accepted or already_accepted, with `notifyCustomer` as asked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AcceptCaseResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/notes": {
+      "post": {
+        "operationId": "addCaseNote",
+        "summary": "Add a note",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCaseNoteCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The case and the new `note` event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AddCaseNoteResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/close": {
+      "post": {
+        "operationId": "closeCase",
+        "summary": "Close a case",
+        "description": "Closes the case as `resolved`, `discarded` or `unresolved` (the last two need a `note`). Closing as `discarded` is declining it. With `returnToAgent`, when it was the last open one of a supervised conversation, the agent replies again from the customer's next message; this API does not make it reply right away. `already_closed` changed nothing. When `conversation` changed (for example the last one closed and the agent replies again), this API emits `conversation.operation.updated` and `conversation.owners.updated` with `source: api.case.closed`.",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCaseCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "closed or already_closed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CloseCaseResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/cases/{caseId}/events": {
+      "get": {
+        "operationId": "listCaseEvents",
+        "summary": "List the log of a case",
+        "tags": [
+          "Cases"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CaseId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every event, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CaseEvent"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agentId}/escalations": {
+      "get": {
+        "operationId": "listAgentEscalations",
+        "summary": "List the escalations an agent may use",
+        "description": "The `assistance.escalations` of the agent's draft and publication.",
+        "tags": [
+          "Agent escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent's escalations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentEscalationLinks"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentLinkError"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agentId}/escalations/{escalationId}": {
+      "put": {
+        "operationId": "connectAgentEscalation",
+        "summary": "Connect an escalation to an agent, or turn it on or off",
+        "description": "Published at once over the agent's published version. With unpublished changes in the draft it answers `409` with `details.code` `DRAFT_PENDING`. The API checks that the escalation exists and is active.",
+        "tags": [
+          "Agent escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          },
+          {
+            "$ref": "#/components/parameters/EscalationId"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "Whether the agent may use it. Default true."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agent's escalations after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentEscalationLinks"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentLinkError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectAgentEscalation",
+        "summary": "Disconnect an escalation from an agent",
+        "description": "The escalation stays in the library and in other agents; open cases do not change.",
+        "tags": [
+          "Agent escalations"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/Workspace"
+          },
+          {
+            "$ref": "#/components/parameters/EscalationId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent's escalations after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "data"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "success"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AgentEscalationLinks"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Unlinked."
+          },
+          "default": {
+            "$ref": "#/components/responses/AgentLinkError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A Platica API key (`pl_key_...`) or an OAuth access token."
+      }
+    },
+    "parameters": {
+      "EscalationId": {
+        "name": "escalationId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CaseId": {
+        "name": "caseId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "EscalationIds": {
+        "name": "ids",
+        "in": "query",
+        "required": false,
+        "description": "Comma separated, up to 100.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "IncludeArchived": {
+        "name": "includeArchived",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "ContactId": {
+        "name": "contactId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ConversationIdQuery": {
+        "name": "conversationId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ThreadIdQuery": {
+        "name": "threadId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "In comments: only the cases of this thread (the root comment)."
+      },
+      "StatusQuery": {
+        "name": "status",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed"
+          ]
+        }
+      },
+      "EscalationIdQuery": {
+        "name": "escalationId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "AssigneeId": {
+        "name": "assigneeId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "User id or a member's email."
+      },
+      "PriorityQuery": {
+        "name": "priority",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "high",
+            "urgent"
+          ]
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "PageToken": {
+        "name": "pageToken",
+        "in": "query",
+        "required": false,
+        "description": "`nextPageToken` of the previous page.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Workspace": {
+        "name": "workspace",
+        "in": "query",
+        "required": false,
+        "description": "Workspace id. Only for a credential with several workspaces; otherwise the credential's.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "AgentId": {
+        "name": "agentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Error. `details.code` is a stable code.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "AgentLinkError": {
+        "description": "An error of the agent connections. `details.code` is a stable code.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AgentLinkErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "EscalationInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "default": "#64748B"
+          },
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}$"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "email",
+                    "number",
+                    "phone",
+                    "date"
+                  ]
+                },
+                "required": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "customFieldId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "A custom field of the contact (`GET /v1/custom-fields`). Its value fills the data before `missing_fields`, and what is collected is written back per `sync`."
+                },
+                "sync": {
+                  "type": "string",
+                  "enum": [
+                    "fill_empty",
+                    "overwrite"
+                  ],
+                  "default": "fill_empty",
+                  "description": "With `customFieldId`: `fill_empty` writes to the contact only when its field is empty; `overwrite` always."
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20,
+            "default": []
+          },
+          "defaultPriority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ],
+            "default": "normal"
+          },
+          "assignment": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "contact_owner",
+                  "fixed"
+                ],
+                "description": "`contact_owner`: los responsables del contacto (conversación, contacto y agente) más `userIds`. `fixed` está deprecado: se acepta por compatibilidad y asigna igual que `contact_owner`."
+              },
+              "userIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "User id or a member's email."
+                },
+                "maxItems": 50,
+                "default": [],
+                "description": "Personas que la escalación suma a los responsables del contacto."
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false,
+            "default": {
+              "mode": "contact_owner",
+              "userIds": []
+            }
+          },
+          "agent": {
+            "type": "object",
+            "properties": {
+              "keepReplying": {
+                "type": "boolean",
+                "default": true
+              },
+              "canClose": {
+                "type": "boolean",
+                "default": false
+              },
+              "waitMessage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "What the agent tells the contact on escalating with this escalation. Only with `keepReplying: false`."
+              }
+            },
+            "additionalProperties": false,
+            "default": {
+              "keepReplying": true,
+              "canClose": false,
+              "waitMessage": null
+            }
+          },
+          "lifecycle": {
+            "type": "object",
+            "properties": {
+              "inactivityCloseHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "maxOpenDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90,
+                "default": 14
+              },
+              "untakenDiscardHours": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      24,
+                      48,
+                      72,
+                      168
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": 72
+              }
+            },
+            "additionalProperties": false,
+            "default": {
+              "inactivityCloseHours": null,
+              "maxOpenDays": 14,
+              "untakenDiscardHours": 72
+            }
+          },
+          "allowManual": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "prefix"
+        ],
+        "additionalProperties": false
+      },
+      "EscalationPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}$"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "email",
+                    "number",
+                    "phone",
+                    "date"
+                  ]
+                },
+                "required": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "customFieldId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "A custom field of the contact (`GET /v1/custom-fields`). Its value fills the data before `missing_fields`, and what is collected is written back per `sync`."
+                },
+                "sync": {
+                  "type": "string",
+                  "enum": [
+                    "fill_empty",
+                    "overwrite"
+                  ],
+                  "default": "fill_empty",
+                  "description": "With `customFieldId`: `fill_empty` writes to the contact only when its field is empty; `overwrite` always."
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "defaultPriority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "assignment": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "contact_owner",
+                  "fixed"
+                ],
+                "description": "`contact_owner`: los responsables del contacto (conversación, contacto y agente) más `userIds`. `fixed` está deprecado: se acepta por compatibilidad y asigna igual que `contact_owner`."
+              },
+              "userIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "User id or a member's email."
+                },
+                "maxItems": 50,
+                "default": [],
+                "description": "Personas que la escalación suma a los responsables del contacto."
+              }
+            },
+            "required": [
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          "agent": {
+            "type": "object",
+            "properties": {
+              "keepReplying": {
+                "type": "boolean",
+                "default": true
+              },
+              "canClose": {
+                "type": "boolean",
+                "default": false
+              },
+              "waitMessage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "What the agent tells the contact on escalating with this escalation. Only with `keepReplying: false`."
+              }
+            },
+            "additionalProperties": false
+          },
+          "lifecycle": {
+            "type": "object",
+            "properties": {
+              "inactivityCloseHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "maxOpenDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90,
+                "default": 14
+              },
+              "untakenDiscardHours": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      24,
+                      48,
+                      72,
+                      168
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": 72
+              }
+            },
+            "additionalProperties": false
+          },
+          "allowManual": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OpenCaseCommand": {
+        "type": "object",
+        "properties": {
+          "escalationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "conversationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "threadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contactId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channelId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000,
+            "default": ""
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 1000
+            },
+            "default": {}
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          }
+        },
+        "required": [
+          "escalationId",
+          "conversationId"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateCaseCommand": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "User id or a member's email."
+            },
+            "maxItems": 50
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 1000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "additionalProperties": false
+      },
+      "AcceptCaseCommand": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "Who takes it: a user id or a member's email. Required with an API key."
+          },
+          "notifyCustomer": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "AddCaseNoteCommand": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "viaConversationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500,
+            "description": "The conversation the note came through, when it is not the case's own (the contact wrote on another channel). It is kept in `relatedConversationIds`. It has to be a direct-message conversation of the case's own contact: a post, a comment thread, another contact's conversation or one that does not exist is `400 INVALID_REQUEST`, and the note is not added."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "CloseCaseCommand": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "resolved",
+              "discarded",
+              "unresolved"
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "returnToAgent": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "Escalation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}$"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "email",
+                    "number",
+                    "phone",
+                    "date"
+                  ]
+                },
+                "required": {
+                  "type": "boolean",
+                  "default": false
+                },
+                "customFieldId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "A custom field of the contact (`GET /v1/custom-fields`). Its value fills the data before `missing_fields`, and what is collected is written back per `sync`."
+                },
+                "sync": {
+                  "type": "string",
+                  "enum": [
+                    "fill_empty",
+                    "overwrite"
+                  ],
+                  "default": "fill_empty",
+                  "description": "With `customFieldId`: `fill_empty` writes to the contact only when its field is empty; `overwrite` always."
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "defaultPriority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "assignment": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "contact_owner",
+                  "fixed"
+                ],
+                "description": "`contact_owner`: los responsables del contacto (conversación, contacto y agente) más `userIds`. `fixed` está deprecado: se acepta por compatibilidad y asigna igual que `contact_owner`."
+              },
+              "userIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500
+                },
+                "maxItems": 50,
+                "default": [],
+                "description": "Personas que la escalación suma a los responsables del contacto."
+              },
+              "userEmails": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "description": "Emails of `userIds`."
+              }
+            },
+            "required": [
+              "mode",
+              "userEmails"
+            ],
+            "additionalProperties": false
+          },
+          "agent": {
+            "type": "object",
+            "properties": {
+              "keepReplying": {
+                "type": "boolean",
+                "default": true
+              },
+              "canClose": {
+                "type": "boolean",
+                "default": false
+              },
+              "waitMessage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "What the agent tells the contact on escalating with this escalation. Only with `keepReplying: false`."
+              }
+            },
+            "additionalProperties": false
+          },
+          "lifecycle": {
+            "type": "object",
+            "properties": {
+              "inactivityCloseHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 720
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "maxOpenDays": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90,
+                "default": 14
+              },
+              "untakenDiscardHours": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "enum": [
+                      24,
+                      48,
+                      72,
+                      168
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": 72
+              }
+            },
+            "additionalProperties": false
+          },
+          "allowManual": {
+            "type": "boolean",
+            "default": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "user",
+                  "api",
+                  "system"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "user",
+                  "api",
+                  "system"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "archivedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "name",
+          "description",
+          "color",
+          "prefix",
+          "fields",
+          "defaultPriority",
+          "assignment",
+          "agent",
+          "lifecycle",
+          "status",
+          "createdAt",
+          "createdBy",
+          "updatedAt",
+          "updatedBy",
+          "archivedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Case": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "folio": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}-\\d{4,}$"
+          },
+          "escalationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "escalationSnapshot": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "prefix": {
+                "type": "string",
+                "pattern": "^[A-Z]{2,4}$"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "keepReplying": {
+                "type": "boolean"
+              },
+              "canClose": {
+                "type": "boolean"
+              },
+              "inactivityCloseHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "untakenDiscardHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "allowManual": {
+                "type": "boolean",
+                "default": true
+              },
+              "waitMessage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "name",
+              "prefix",
+              "color",
+              "keepReplying",
+              "canClose",
+              "inactivityCloseHours"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "contactId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "conversationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "channelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relatedConversationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+            },
+            "maxItems": 20,
+            "default": [],
+            "description": "Other conversations of the same contact (other channels) where the case goes on: the contact wrote again there (`duplicate_open` from another conversation) or a note came through one (`viaConversationId`). Up to 20, none repeated."
+          },
+          "postId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openedBy": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "user",
+                  "api",
+                  "system"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+            }
+          },
+          "acceptedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxOpenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "autoCloseAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discardAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "discardWarnAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "discardWarnedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedBy": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closeReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "resolved",
+                  "discarded",
+                  "unresolved",
+                  "expired"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closeNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assigneeEmails": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "email"
+            },
+            "description": "Emails of `assigneeIds` (people who left the workspace have none)."
+          },
+          "acceptedByEmail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email",
+            "description": "Email of `acceptedBy`."
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "number",
+          "folio",
+          "escalationId",
+          "escalationSnapshot",
+          "status",
+          "priority",
+          "summary",
+          "fields",
+          "contactId",
+          "conversationId",
+          "channelId",
+          "platform",
+          "postId",
+          "threadId",
+          "agentId",
+          "openedBy",
+          "assigneeIds",
+          "acceptedBy",
+          "acceptedAt",
+          "lastActivityAt",
+          "maxOpenAt",
+          "autoCloseAt",
+          "closedAt",
+          "closedBy",
+          "closeReason",
+          "closeNote",
+          "createdAt",
+          "updatedAt",
+          "assigneeEmails",
+          "acceptedByEmail"
+        ],
+        "additionalProperties": false
+      },
+      "CaseEvent": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "opened"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "folio": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2,4}-\\d{4,}$"
+                  },
+                  "escalationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  },
+                  "assigneeIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "folio",
+                  "escalationId",
+                  "priority",
+                  "assigneeIds",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "assigned"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "added": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  },
+                  "removed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  }
+                },
+                "required": [
+                  "added",
+                  "removed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "accepted"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  "previousUserId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notifyCustomer": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "userId",
+                  "previousUserId",
+                  "notifyCustomer"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "priority_changed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  },
+                  "after": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "fields_changed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "after": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "summary_changed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "string"
+                  },
+                  "after": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "note"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "closed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "resolved",
+                      "discarded",
+                      "unresolved",
+                      "expired"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "discard_warned"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "discardAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ownerIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "discardAt",
+                  "ownerIds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CaseDetail": {
+        "type": "object",
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/Case"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CaseEvent"
+            }
+          }
+        },
+        "required": [
+          "case",
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "OpenCaseResult": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "const": "opened"
+              },
+              "replayed": {
+                "type": "boolean"
+              },
+              "case": {
+                "$ref": "#/components/schemas/Case"
+              },
+              "conversation": {
+                "type": "object",
+                "properties": {
+                  "conversationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  "threadId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "openCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "operationBefore": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automatic",
+                          "supervised",
+                          "assistance"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "operation": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "automatic",
+                          "supervised",
+                          "assistance"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "operationChanged": {
+                    "type": "boolean"
+                  },
+                  "ownersAdded": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  },
+                  "post": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "operationBefore": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "automatic",
+                                  "supervised",
+                                  "assistance"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "operation": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "automatic",
+                                  "supervised",
+                                  "assistance"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "operationChanged": {
+                            "type": "boolean"
+                          },
+                          "ownersAdded": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1500
+                            }
+                          },
+                          "assistanceThreadsCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "ownersAddedEmails": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "email"
+                            },
+                            "description": "Emails of `ownersAdded`."
+                          }
+                        },
+                        "required": [
+                          "operationBefore",
+                          "operation",
+                          "operationChanged",
+                          "ownersAdded",
+                          "assistanceThreadsCount",
+                          "ownersAddedEmails"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "ownersAddedEmails": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "email"
+                    },
+                    "description": "Emails of `ownersAdded`."
+                  }
+                },
+                "required": [
+                  "conversationId",
+                  "threadId",
+                  "openCount",
+                  "operationBefore",
+                  "operation",
+                  "operationChanged",
+                  "ownersAdded",
+                  "post",
+                  "ownersAddedEmails"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "result",
+              "replayed",
+              "case",
+              "conversation"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "const": "duplicate_open"
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "folio": {
+                "type": "string",
+                "pattern": "^[A-Z]{2,4}-\\d{4,}$"
+              },
+              "conversationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              }
+            },
+            "required": [
+              "result",
+              "caseId",
+              "folio",
+              "conversationId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "const": "missing_fields"
+              },
+              "missingFields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "result",
+              "missingFields"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "const": "escalation_not_linked"
+              },
+              "escalationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "not_linked",
+                  "archived",
+                  "not_found"
+                ]
+              }
+            },
+            "required": [
+              "result",
+              "escalationId",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "result": {
+                "type": "string",
+                "const": "manual_not_allowed"
+              },
+              "escalationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              }
+            },
+            "required": [
+              "result",
+              "escalationId"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "UpdateCaseResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "updated",
+              "unchanged"
+            ]
+          },
+          "case": {
+            "$ref": "#/components/schemas/Case"
+          }
+        },
+        "required": [
+          "result",
+          "case"
+        ],
+        "additionalProperties": false
+      },
+      "AcceptCaseResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "already_accepted"
+            ]
+          },
+          "case": {
+            "$ref": "#/components/schemas/Case"
+          },
+          "notifyCustomer": {
+            "type": "boolean"
+          },
+          "conversation": {
+            "type": "object",
+            "properties": {
+              "conversationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "threadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "openCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "operationBefore": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "supervised",
+                      "assistance"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "operation": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "supervised",
+                      "assistance"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "operationChanged": {
+                "type": "boolean"
+              },
+              "ownersAdded": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500
+                }
+              },
+              "post": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationBefore": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "supervised",
+                              "assistance"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operation": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "supervised",
+                              "assistance"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operationChanged": {
+                        "type": "boolean"
+                      },
+                      "ownersAdded": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1500
+                        }
+                      },
+                      "assistanceThreadsCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "ownersAddedEmails": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "email"
+                        },
+                        "description": "Emails of `ownersAdded`."
+                      }
+                    },
+                    "required": [
+                      "operationBefore",
+                      "operation",
+                      "operationChanged",
+                      "ownersAdded",
+                      "assistanceThreadsCount",
+                      "ownersAddedEmails"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownersAddedEmails": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "description": "Emails of `ownersAdded`."
+              }
+            },
+            "required": [
+              "conversationId",
+              "threadId",
+              "openCount",
+              "operationBefore",
+              "operation",
+              "operationChanged",
+              "ownersAdded",
+              "post",
+              "ownersAddedEmails"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "result",
+          "case",
+          "notifyCustomer",
+          "conversation"
+        ],
+        "additionalProperties": false
+      },
+      "AddCaseNoteResult": {
+        "type": "object",
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/Case"
+          },
+          "event": {
+            "$ref": "#/components/schemas/CaseEvent"
+          }
+        },
+        "required": [
+          "case",
+          "event"
+        ],
+        "additionalProperties": false
+      },
+      "CloseCaseResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "closed",
+              "already_closed"
+            ]
+          },
+          "case": {
+            "$ref": "#/components/schemas/Case"
+          },
+          "conversation": {
+            "type": "object",
+            "properties": {
+              "conversationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "threadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "openCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "operationBefore": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "supervised",
+                      "assistance"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "operation": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "supervised",
+                      "assistance"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "operationChanged": {
+                "type": "boolean"
+              },
+              "ownersAdded": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500
+                }
+              },
+              "post": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationBefore": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "supervised",
+                              "assistance"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operation": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "supervised",
+                              "assistance"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operationChanged": {
+                        "type": "boolean"
+                      },
+                      "ownersAdded": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1500
+                        }
+                      },
+                      "assistanceThreadsCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "ownersAddedEmails": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "email"
+                        },
+                        "description": "Emails of `ownersAdded`."
+                      }
+                    },
+                    "required": [
+                      "operationBefore",
+                      "operation",
+                      "operationChanged",
+                      "ownersAdded",
+                      "assistanceThreadsCount",
+                      "ownersAddedEmails"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownersAddedEmails": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "description": "Emails of `ownersAdded`."
+              }
+            },
+            "required": [
+              "conversationId",
+              "threadId",
+              "openCount",
+              "operationBefore",
+              "operation",
+              "operationChanged",
+              "ownersAdded",
+              "post",
+              "ownersAddedEmails"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "result",
+          "case",
+          "conversation"
+        ],
+        "additionalProperties": false
+      },
+      "ConversationCaseSummary": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "openCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "openIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+            }
+          },
+          "topPriority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "normal",
+                  "high",
+                  "urgent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "oldestOpenAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "releasedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "untakenCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Open cases nobody has taken yet (`acceptedBy` empty). A summary written before this field existed counts every open one."
+          },
+          "attention": {
+            "type": "boolean",
+            "description": "Whether it asks for attention in the inbox (the Assistance folder), together with an `operation` other than `supervised`: in a direct-message conversation while one is open (`open`); in a comment thread or a post while one is open and untaken (`untakenCount` above 0), since a post gathers threads of several customers. A summary written before this field existed answers `open`."
+          }
+        },
+        "required": [
+          "open",
+          "openCount",
+          "openIds",
+          "topPriority",
+          "oldestOpenAt",
+          "untakenCount",
+          "attention"
+        ],
+        "additionalProperties": false,
+        "description": "`cases` of a conversation (`GET /v1/conversations`), a comment thread or a post. `oldestOpenAt` and `releasedAt` (when the last open one closed) are ISO 8601."
+      },
+      "CaseWebhookPayload": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "case.created"
+              },
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resourceType": {
+                "type": "string",
+                "const": "case"
+              },
+              "resourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "changes": {
+                "type": "null"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "$ref": "#/components/schemas/CaseRecord"
+                  },
+                  "event": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CaseEventRecord"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "case",
+                  "event"
+                ],
+                "additionalProperties": false
+              },
+              "eventId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "event",
+              "workspaceId",
+              "source",
+              "resourceType",
+              "resourceId",
+              "timestamp",
+              "changes",
+              "data",
+              "eventId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "case.updated"
+              },
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resourceType": {
+                "type": "string",
+                "const": "case"
+              },
+              "resourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "changes": {
+                "type": "object",
+                "properties": {
+                  "priority": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "normal",
+                          "high",
+                          "urgent"
+                        ]
+                      },
+                      "after": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "normal",
+                          "high",
+                          "urgent"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "fields": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "after": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "summary": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "type": "string"
+                      },
+                      "after": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "discardWarnedAt": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "after": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "$ref": "#/components/schemas/CaseRecord"
+                  },
+                  "event": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CaseEventRecord"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "case",
+                  "event"
+                ],
+                "additionalProperties": false
+              },
+              "eventId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "event",
+              "workspaceId",
+              "source",
+              "resourceType",
+              "resourceId",
+              "timestamp",
+              "changes",
+              "data",
+              "eventId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "case.assigned"
+              },
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resourceType": {
+                "type": "string",
+                "const": "case"
+              },
+              "resourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "changes": {
+                "type": "object",
+                "properties": {
+                  "assigneeIds": {
+                    "type": "object",
+                    "properties": {
+                      "added": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1500
+                        }
+                      },
+                      "removed": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1500
+                        }
+                      }
+                    },
+                    "required": [
+                      "added",
+                      "removed"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "acceptedBy": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "after": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "assigneeIds"
+                ],
+                "additionalProperties": false
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "$ref": "#/components/schemas/CaseRecord"
+                  },
+                  "event": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CaseEventRecord"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "case",
+                  "event"
+                ],
+                "additionalProperties": false
+              },
+              "eventId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "event",
+              "workspaceId",
+              "source",
+              "resourceType",
+              "resourceId",
+              "timestamp",
+              "changes",
+              "data",
+              "eventId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "case.note.created"
+              },
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resourceType": {
+                "type": "string",
+                "const": "case"
+              },
+              "resourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "changes": {
+                "type": "null"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "$ref": "#/components/schemas/CaseRecord"
+                  },
+                  "event": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CaseEventRecord"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "case",
+                  "event"
+                ],
+                "additionalProperties": false
+              },
+              "eventId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "event",
+              "workspaceId",
+              "source",
+              "resourceType",
+              "resourceId",
+              "timestamp",
+              "changes",
+              "data",
+              "eventId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "case.closed"
+              },
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "resourceType": {
+                "type": "string",
+                "const": "case"
+              },
+              "resourceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "timestamp": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "changes": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "type": "string",
+                        "const": "open"
+                      },
+                      "after": {
+                        "type": "string",
+                        "const": "closed"
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "closeReason": {
+                    "type": "object",
+                    "properties": {
+                      "before": {
+                        "type": "null"
+                      },
+                      "after": {
+                        "type": "string",
+                        "enum": [
+                          "resolved",
+                          "discarded",
+                          "unresolved",
+                          "expired"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "before",
+                      "after"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "status",
+                  "closeReason"
+                ],
+                "additionalProperties": false
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "case": {
+                    "$ref": "#/components/schemas/CaseRecord"
+                  },
+                  "event": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/CaseEventRecord"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "conversation": {
+                    "type": "object",
+                    "properties": {
+                      "conversationId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1500
+                      },
+                      "threadId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "openCount": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "operationBefore": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "supervised",
+                              "assistance"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operation": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "automatic",
+                              "supervised",
+                              "assistance"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operationChanged": {
+                        "type": "boolean"
+                      },
+                      "ownersAdded": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1500
+                        }
+                      },
+                      "post": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "operationBefore": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "automatic",
+                                      "supervised",
+                                      "assistance"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "operation": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "automatic",
+                                      "supervised",
+                                      "assistance"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "operationChanged": {
+                                "type": "boolean"
+                              },
+                              "ownersAdded": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 1500
+                                }
+                              },
+                              "assistanceThreadsCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "operationBefore",
+                              "operation",
+                              "operationChanged",
+                              "ownersAdded",
+                              "assistanceThreadsCount"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "conversationId",
+                      "threadId",
+                      "openCount",
+                      "operationBefore",
+                      "operation",
+                      "operationChanged",
+                      "ownersAdded",
+                      "post"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "case",
+                  "event",
+                  "conversation"
+                ],
+                "additionalProperties": false
+              },
+              "eventId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "event",
+              "workspaceId",
+              "source",
+              "resourceType",
+              "resourceId",
+              "timestamp",
+              "changes",
+              "data",
+              "eventId"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "Body of the case.* webhooks. `data.case` carries user ids only (no emails)."
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "The /v1 error body.",
+        "required": [
+          "code",
+          "error",
+          "details"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "The HTTP status."
+          },
+          "error": {
+            "type": "string",
+            "description": "A fixed text for the status."
+          },
+          "details": {
+            "description": "The stable `code`, a `message` for people and what the error brings. Authentication and the module gate answer a text here, as in the rest of /v1.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "INVALID_REQUEST",
+                      "UNAUTHENTICATED",
+                      "FORBIDDEN",
+                      "ESCALATION_NOT_FOUND",
+                      "CASE_NOT_FOUND",
+                      "CONVERSATION_NOT_FOUND",
+                      "CUSTOM_FIELD_NOT_FOUND",
+                      "CUSTOM_FIELD_INCOMPATIBLE",
+                      "CASE_CLOSED",
+                      "ESCALATION_ARCHIVED",
+                      "IDEMPOTENCY_KEY_REUSED",
+                      "INTERNAL_ERROR",
+                      "TEMPORARILY_UNAVAILABLE",
+                      "CONFLICT",
+                      "NOT_FOUND"
+                    ],
+                    "description": "Stable code: the support ones, plus CONFLICT (the resource kept changing while it was saved) and NOT_FOUND, which only this API answers."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "For people."
+                  },
+                  "issues": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "array",
+                          "items": {
+                            "type": [
+                              "string",
+                              "number"
+                            ]
+                          }
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "caseId": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "CaseRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "folio": {
+            "type": "string",
+            "pattern": "^[A-Z]{2,4}-\\d{4,}$"
+          },
+          "escalationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "escalationSnapshot": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "prefix": {
+                "type": "string",
+                "pattern": "^[A-Z]{2,4}$"
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "keepReplying": {
+                "type": "boolean"
+              },
+              "canClose": {
+                "type": "boolean"
+              },
+              "inactivityCloseHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "untakenDiscardHours": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              },
+              "allowManual": {
+                "type": "boolean",
+                "default": true
+              },
+              "waitMessage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "name",
+              "prefix",
+              "color",
+              "keepReplying",
+              "canClose",
+              "inactivityCloseHours"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "urgent"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "contactId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "conversationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "channelId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relatedConversationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+            },
+            "maxItems": 20,
+            "default": [],
+            "description": "Other conversations of the same contact (other channels) where the case goes on: the contact wrote again there (`duplicate_open` from another conversation) or a note came through one (`viaConversationId`). Up to 20, none repeated."
+          },
+          "postId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "threadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "openedBy": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "user",
+                  "api",
+                  "system"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "assigneeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1500
+            }
+          },
+          "acceptedBy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acceptedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastActivityAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxOpenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "autoCloseAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discardAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "discardWarnAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "discardWarnedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "closedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closedBy": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closeReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "resolved",
+                  "discarded",
+                  "unresolved",
+                  "expired"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closeNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "number",
+          "folio",
+          "escalationId",
+          "escalationSnapshot",
+          "status",
+          "priority",
+          "summary",
+          "fields",
+          "contactId",
+          "conversationId",
+          "channelId",
+          "platform",
+          "postId",
+          "threadId",
+          "agentId",
+          "openedBy",
+          "assigneeIds",
+          "acceptedBy",
+          "acceptedAt",
+          "lastActivityAt",
+          "maxOpenAt",
+          "autoCloseAt",
+          "closedAt",
+          "closedBy",
+          "closeReason",
+          "closeNote",
+          "idempotencyKey",
+          "revision",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "description": "A case as it is stored and sent in webhooks: user ids, no emails."
+      },
+      "CaseEventRecord": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "opened"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "folio": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{2,4}-\\d{4,}$"
+                  },
+                  "escalationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  },
+                  "assigneeIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "folio",
+                  "escalationId",
+                  "priority",
+                  "assigneeIds",
+                  "summary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "assigned"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "added": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  },
+                  "removed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    }
+                  }
+                },
+                "required": [
+                  "added",
+                  "removed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "accepted"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  },
+                  "previousUserId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notifyCustomer": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "userId",
+                  "previousUserId",
+                  "notifyCustomer"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "priority_changed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  },
+                  "after": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "normal",
+                      "high",
+                      "urgent"
+                    ]
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "fields_changed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "after": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "summary_changed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "string"
+                  },
+                  "after": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "before",
+                  "after"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "note"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "closed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "resolved",
+                      "discarded",
+                      "unresolved",
+                      "expired"
+                    ]
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1500
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "actor": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "user",
+                      "api",
+                      "system"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1500
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "const": "discard_warned"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "discardAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ownerIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": [
+                  "discardAt",
+                  "ownerIds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "caseId",
+              "revision",
+              "actor",
+              "at",
+              "kind",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "A log event as it is stored and sent in webhooks, with its `revision`."
+      },
+      "AgentLinkErrorResponse": {
+        "type": "object",
+        "description": "The /v1 error body of the agent connections.",
+        "required": [
+          "code",
+          "error",
+          "details"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "The HTTP status."
+          },
+          "error": {
+            "type": "string",
+            "description": "A fixed text for the status."
+          },
+          "details": {
+            "description": "The stable `code`, a `message` for people and what the error brings. Authentication and the module gate answer a text here, as in the rest of /v1.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "code",
+                  "message"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "Stable code, the agents ones included (AGENT_NOT_FOUND, FORBIDDEN, ...)."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "For people."
+                  },
+                  "issues": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "path": {
+                          "type": "array",
+                          "items": {
+                            "type": [
+                              "string",
+                              "number"
+                            ]
+                          }
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "caseId": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      "AgentEscalationLinks": {
+        "type": "object",
+        "description": "The agent's answer. It lists `{ escalationId, enabled }` per linked escalation; the rest of its shape is left open.",
+        "additionalProperties": true
+      }
+    }
+  }
+}

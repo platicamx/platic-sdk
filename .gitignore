@@ -1,0 +1,8 @@
+# No trailing slash: also matches a node_modules symlink to another checkout.
+node_modules
+dist/
+coverage/
+*.tgz
+.env*
+!.env.example
+.test-output/

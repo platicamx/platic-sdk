@@ -1,0 +1,1380 @@
+{
+  "description": "Routes the API serves under /v1, with their audience. It has no schemas; the generator does not read it.",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/v1/agent-templates",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agent-templates/{slug}/install",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/assist-rules",
+      "audience": "deprecated"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/assist-rules",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/copies",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/draft",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/draft",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/agents/{agentId}/draft",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/draft/restore",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/draft/subagents",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}/draft/subagents/{childId}",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/agents/{agentId}/draft/subagents/{childId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/draft/validate",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/escalations",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}/escalations/{escalationId}",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/agents/{agentId}/escalations/{escalationId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/evals/compare",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/evals/on-publish",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/agents/{agentId}/evals/on-publish",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/evals/runs",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/evals/runs",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/evals/runs/{launchId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/evals/runs/{launchId}/cancel",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/evals/runs/{launchId}/trials/{runId}/{trialId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/evals/runs/estimate",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/files",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}/files/{fileId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/files/{fileId}",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/agents/{agentId}/files/{fileId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/files/{fileId}/jobs/{uploadId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/guardrails",
+      "audience": "deprecated"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/guardrails",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/knowledge",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/knowledge",
+      "audience": "deprecated"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}/knowledge/{knowledgeId}",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/knowledge/{knowledgeId}",
+      "audience": "deprecated"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/knowledge/{knowledgeId}",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/knowledge/{knowledgeId}/reparse",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/knowledge/upload",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/knowledge/web",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/prompt",
+      "audience": "deprecated"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/prompt",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/prompt",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/prompt/versions",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/prompt/versions/{versionId}",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/publication",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/publication",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/publication/rollback",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/publications",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/schedule",
+      "audience": "deprecated"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/schedule",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/subagents",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/subagents",
+      "audience": "deprecated"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}/subagents/{subagentId}",
+      "audience": "deprecated"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/subagents/{subagentId}",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/subagents/available",
+      "audience": "deprecated"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/subagents/create",
+      "audience": "deprecated"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/template-setup",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/template-setup",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/tools",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/agents/{agentId}/tools",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/agents/{agentId}/tools/{toolId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/agents/{agentId}/tools/{toolId}",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/agents/{agentId}/tools/{toolId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/tools/available",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/versions",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/versions/{versionId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/agents/{agentId}/versions/{versionId}/compare",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/ai-providers",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/ai-providers/{provider}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/ai-providers/{provider}",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/ai-providers/{provider}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/ai-providers/{provider}/verify",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/api-keys",
+      "audience": "humanOnly"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/api-keys/{keyId}",
+      "audience": "humanOnly"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/campaigns",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/campaigns/{campaignId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/campaigns/{campaignId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/campaigns/{campaignId}",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/campaigns/{campaignId}/audience",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/campaigns/{campaignId}/audience",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns/{campaignId}/audience",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/campaigns/{campaignId}/audience/{phoneNumber}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns/{campaignId}/audience/remove",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/campaigns/{campaignId}/funnel",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/campaigns/{campaignId}/goals",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns/{campaignId}/goals",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/campaigns/{campaignId}/goals/{goalId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/campaigns/{campaignId}/report",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns/{campaignId}/runs/{runId}/export",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns/{campaignId}/send",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/campaigns/{campaignId}/send/preview",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/cases",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/{caseId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/cases/{caseId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/cases/{caseId}/accept",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/cases/{caseId}/close",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/cases/{caseId}/events",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/cases/{caseId}/notes",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/channels",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/channels/{channelId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/channels/{channelId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/channels/{channelId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/channels/{channelId}/disconnect",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/channels/connections",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/channels/connections",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/channels/connections/{connectionId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/channels/connections/{connectionId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/channels/connections/{connectionId}/link",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/channels/connections/{connectionId}/select",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/chat",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/chat",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/chat/{conversationId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/clients",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/clients",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/clients/{clientId}/conversations",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/clients/{identifier}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/clients/{identifier}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/clients/{identifier}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/clients/{identifier}/moderation",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/clients/{identifier}/notes",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/clients/{identifier}/notes",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/clients/search",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/clients/tags",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/conversations/{conversationId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/conversations/{conversationId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/conversations/{conversationId}/pause",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/conversations/{conversationId}/resume",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/conversations/{conversationId}/tags",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/custom-fields",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/custom-fields",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/custom-fields/{fieldId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/custom-fields/{fieldId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/docs",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/docs/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/docs/search",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/escalations",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/escalations",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/escalations/{escalationId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/escalations/{escalationId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/escalations/{escalationId}/archive",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/evals/profiles",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/evals/scenarios",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/evals/scenarios",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/evals/scenarios/{scenarioId}/archive",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/evals/scenarios/{scenarioId}/versions",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/evals/suites",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/evals/suites",
+      "audience": "public"
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/evals/suites/{suiteId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/files",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/files/{fileId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/files/{fileId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/files/{fileId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/files/{fileId}/jobs/{uploadId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files/{fileId}/metadata/suggestion",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files/{fileId}/reprocess",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/files/upload",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/messages",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/messages/email",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/messages/scheduled",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/messages/scheduled/{messageId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/messages/scheduled/{messageId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/messages/scheduled/{messageId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/messages/template",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/posts/{postId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/comments",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/comments/{commentId}/moderation",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}/threads",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/posts/{postId}/threads/{threadId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/posts/{postId}/threads/{threadId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/threads/{threadId}/private-replies",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/threads/{threadId}/replies",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/posts/{postId}/threads/{threadId}/send-to-agent",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/search/conversations",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/secrets",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/secrets",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/secrets/{secretId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/secrets/{secretId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/secrets/{secretId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/secrets/{secretId}/revoke",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/secrets/{secretId}/rotate",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tags",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tags",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tags/{tagId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/tags/{tagId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/{toolId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/apis",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/apis",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tools/apis/{integrationId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/apis/{integrationId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/tools/apis/{integrationId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/apis/{integrationId}/clone",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/apis/{integrationId}/enable",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/apis/{integrationId}/pause",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/apis/{integrationId}/secrets",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/apis/{integrationId}/test",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/databases",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/databases",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tools/databases/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/databases/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/tools/databases/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/databases/{id}/enable",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/databases/{id}/pause",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/databases/{id}/query",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/databases/{id}/schema",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/databases/{id}/test",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tools/functions/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/tools/functions/{id}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/enable",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/pause",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/publish",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/rollback",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/run",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/{id}/runs",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/secrets",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tools/functions/{id}/secrets/{slot}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/test",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/functions/{id}/verify",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/{id}/versions",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/{id}/versions/{version}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/runs",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/runtime",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/functions/usage",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/mcp",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/tools/mcp/{mcpId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/tools/mcp/{mcpId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/tools/mcp/{mcpId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp/{mcpId}/oauth/start",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp/{mcpId}/refresh",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp/{mcpId}/secrets",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp/{mcpId}/test",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp/{mcpId}/tools/sync",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/tools/mcp/preview",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/actors",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/conversations",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/messages",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/period",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/summary",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webchats",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webchats",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/webchats/{webchatId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webchats/{webchatId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/webchats/{webchatId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webchats/{webchatId}/publish",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/webhooks/{webhookId}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks/{webhookId}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/webhooks/{webhookId}",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/{webhookId}/secrets",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/webhooks/{webhookId}/test",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/webhooks/events",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/whatsapp/templates",
+      "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/whatsapp/templates",
+      "audience": "public"
+    },
+    {
+      "method": "DELETE",
+      "path": "/v1/whatsapp/templates/{name}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/whatsapp/templates/{name}",
+      "audience": "public"
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/whatsapp/templates/{name}",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/whatsapp/templates/{name}/analytics",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/workspaces",
+      "audience": "public"
+    }
+  ]
+}

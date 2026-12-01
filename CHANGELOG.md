@@ -1,0 +1,206 @@
+# Changelog
+
+All notable changes to this project are documented in this file. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org). While the version is `0.x`, a minor version may include breaking changes
+(see [Versioning](./README.md#versioning)).
+
+## [Unreleased]
+
+## [0.7.0] - Unreleased
+
+The first public release, published to npm as `platic-sdk`.
+
+### Added
+
+#### Client
+
+- `Platic`, a typed client for the public `/v1` Platica API, with `apiKey` (an API key `pl_key_…` or an OAuth access
+  token `pl_at_…`), `baseUrl`, `workspace`, `timeoutMs`, `maxRetries`, `retryDelayMs`, `maxRetryDelayMs`, `fetch` and
+  `dangerouslyAllowBrowser` options. Every method also takes `{ signal, timeoutMs, maxRetries }` for that call only.
+- The `workspace` option, for a credential that covers several workspaces; `workspaces.list` says which ones it covers.
+- Each method returns the `data` of the API's `{ status, data }` response, typed. A success response without the
+  expected envelope throws `UNEXPECTED_RESPONSE` instead of being read as something else.
+
+#### Agents
+
+- `agents`: list, get, create, update, delete, copy, `publish` and `rollback`. An agent has a draft, numbered versions
+  and a publication.
+- `agents.draft` (`get`, `update`, `replace`, `validate`, `restore`), `agents.versions` (`list`, `get`, `compare`),
+  `agents.publication` and `agents.publications`.
+- A flat agent config with 15 sections (`description`, `instructions`, `model`, `modelPriority`, `fallbackModels`,
+  `memory`, `fileAttachments`, `scheduledTasks`, `multilingual`, `workingMessage`, `subagents`, `assistance`,
+  `schedule`, `guardrails`, `followUp`), and `REASONING_EFFORTS` for model selection.
+- `agents.subagents` (`create`, `link`, `unlink`), `agents.files`, `agents.tools`, `agents.escalations` and
+  `agents.templateSetup`.
+- `agentTemplates` (`list`, `install`): ready-made agents to install.
+- Evals: `evals.profiles`, `evals.scenarios` and `evals.suites` for the workspace, and `agents.evals` to compare
+  versions, estimate, start, wait for and cancel runs, read trials and run evals on publish.
+
+#### Knowledge and tools
+
+- `files`: the workspace's library of documents, web pages and text, with uploads of large files, metadata
+  suggestions, reprocessing and `waitForJob`.
+- `tools`: the workspace's tool catalog, with `tools.apis` (custom APIs), `tools.mcp` (MCP servers, including OAuth
+  and tool sync), `tools.databases` (read-only PostgreSQL and MySQL connections an agent can query) and
+  `tools.functions` (custom TypeScript functions with versions, test runs, publish, rollback, run history and usage).
+- `secrets`: credentials bound by id to tools and webhooks, with rotation and revocation. Their values are never
+  returned.
+- `aiProviders`: the workspace's own keys for OpenAI, Google, Anthropic and xAI.
+
+#### Channels and conversations
+
+- `chat`: your application talking to an agent (`send`, `list`, `get`).
+- `channels`: WhatsApp numbers, Facebook pages, Instagram accounts and mailboxes, with `channels.connect` and
+  `channels.connections` (`list`, `get`, `renewLink`, `select`, `cancel`, `wait`) to connect new ones.
+  `isEmailMailbox` tells mailboxes apart.
+- `webchats`: the chat widget for your site or a page hosted by Platica.
+- `clients` (contacts): list, get, create, update, block, unblock, reset strikes, delete and their conversations.
+- `conversations`: conversations on every channel with their history; update, pause and resume.
+- `messages`: `send`, `sendTemplate` and `sendEmail` (new threads or replies, with attachments), and
+  `messages.scheduled` to list, reschedule and cancel scheduled messages.
+- `campaigns`: a WhatsApp template sent to an audience, with `campaigns.audience`.
+- `whatsapp.templates`: WhatsApp message templates (`list`, `get`, `analytics`, `create`, `update`, `delete`).
+- `escalations` (when an agent hands a conversation to a person) and `cases` (each handoff, with notes and an event
+  log).
+- `tags` and `customFields` for contacts and conversations.
+- `posts`: Facebook and Instagram posts, their comment threads (reply, private reply, send to an agent) and comment
+  publishing and moderation.
+- `search.conversations`: search across conversations by words or by meaning.
+- `usage`: messages, conversations and credits used.
+- `workspaces.list` and `docs` (search and read Platica's product documentation).
+
+#### Webhooks
+
+- `webhooks`: list event types, create, update (including `autoPause`), test and delete webhooks, and bind a signing
+  secret.
+- `verifyWebhookSignature` and `parseWebhookEvent`, which check the `X-Webhook-Signature` header in constant time;
+  `parseWebhookEvent` returns the event typed by name (`PlaticaWebhookEvent`, `WebhookEventOf<Name>`) and throws
+  `WebhookVerificationError` with a `reason`.
+
+#### Errors
+
+- Every error is a `PlaticError`. A response of the API is a `PlaticApiError` with `status`, a stable `code`,
+  `message`, `details` and `request`, in a class for its status: `InvalidRequestError`, `AuthenticationError`,
+  `PermissionDeniedError`, `NotFoundError`, `GoneError`, `ConflictError`, `InvalidConfigError`, `RateLimitError`,
+  `InternalServerError` and `ServiceUnavailableError`.
+- `PlaticConnectionError` and `PlaticTimeoutError` when there is no response, `PlaticAbortError` for your own signal,
+  `PlaticUsageError` for a call that cannot be sent, and `PlaticUploadError` for a failed upload.
+- `FileJobTimeoutError`, `EvalRunTimeoutError` and `ChannelConnectionTimeoutError` for waits, each with the last
+  state read.
+- `ERROR_STATUS`, `FILE_ERROR_STATUS`, `MESSAGING_ERROR_STATUS` and `SUPPORT_ERROR_STATUS` map error codes to their
+  HTTP status.
+
+#### Reliability
+
+- Automatic retries of network failures, timeouts and `408`, `429`, `500`, `502`, `503` and `504` responses, with
+  exponential backoff and jitter, honoring `Retry-After`. Changes are retried with an `Idempotency-Key`, so they are
+  not applied twice; calls that could act twice are sent once.
+- Per-attempt timeouts, with longer defaults for calls that wait on something outside the API, and cancellation with
+  an `AbortSignal` on any method.
+- Pagination: paged lists return `{ data, nextPageToken }`, each with an `iterate` async iterator, and `paginate`
+  turns any token-paged function into one.
+
+#### Package and security
+
+- ESM and CommonJS builds, each with type declarations. Zero runtime dependencies. Requires Node.js 20.3 or newer.
+- The client refuses to start in a browser unless you pass `dangerouslyAllowBrowser: true`.
+- The API key is sent only to `baseUrl` over `https://` (plain `http://` only for localhost), redirects are never
+  followed, and the key and secret values a call sends are replaced by `[REDACTED]` in errors and in
+  `console.log(platic)`.
+
+### Migrating from platica-sdk
+
+If you used an earlier private build named `platica-sdk`, these changes apply. The API, its URL and the key prefixes
+(`pl_key_`, `pl_at_`) do not change.
+
+```bash
+npm uninstall platica-sdk && npm install platic-sdk
+```
+
+```ts
+// Before
+import { Platica, PlaticaApiError } from "platica-sdk";
+const platica = new Platica({ apiKey: process.env.PLATICA_API_KEY! });
+
+// After
+import { Platic, PlaticApiError } from "platic-sdk";
+const platic = new Platic({ apiKey: process.env.PLATIC_API_KEY! });
+```
+
+- The client is `Platic` (it was `Platica`), and the errors are `PlaticError`, `PlaticApiError`, `PlaticUsageError`,
+  `PlaticAbortError`, `PlaticConnectionError`, `PlaticTimeoutError` and `PlaticUploadError` (each was `Platica…`).
+  The other error classes keep their names.
+- The README and the examples read `PLATIC_API_KEY`, `PLATIC_BASE_URL` and `PLATIC_WEBHOOK_SECRET`.
+- Requests carry `User-Agent: platic-sdk/<version>`, and the idempotency keys the SDK generates start with
+  `platic-sdk-`.
+
+#### Agent config
+
+The agent config is flat. Where each old field went:
+
+| Before                                                 | Now                                 |
+| ------------------------------------------------------ | ----------------------------------- |
+| `profile.description`                                  | `description`                       |
+| `instructions.systemPrompt`                            | `instructions` (text)               |
+| `runtime.model` (`null`)                               | `model` (`"auto"`, the default)     |
+| `runtime.priority`                                     | `modelPriority` (always present)    |
+| `runtime.modelPriorities`                              | `fallbackModels`                    |
+| `runtime.recallLastConversation`                       | `memory`                            |
+| `runtime.fileAttachments`, `runtime.scheduledTasks`    | `fileAttachments`, `scheduledTasks` |
+| `communication.multilingual`                           | `multilingual`                      |
+| `communication.workingMessage`                         | `workingMessage`                    |
+| `support.serviceHours`, `support.outOfServiceBehavior` | `schedule`                          |
+
+- `modelPriority` takes `balanced` where it took `reliability`. `multilingual` has no `responseLanguage`. `schedule`
+  is open every day, all day, by default.
+
+- Removed from the config: `support.phone`, `support.email`, `support.address`, `assistance.requestTypes`,
+  `assistance.waitMessage` (an escalation's `agent.waitMessage` replaces it), `runtime.rag`, `knowledgebaseMode`,
+  `imageGeneration`, `contextSummarization`, `modelDowngrade` and `initializationScript`.
+  `AgentEscalationLinks.hasLegacyRequestTypes` is gone.
+- The types `ProfileChanges`, `CommunicationChanges`, `SubagentsChanges`, `SupportChanges` and `RuntimeChanges` are
+  replaced by `ScheduledTasksChanges`, `MultilingualChanges`, `WorkingMessageChanges` and `ScheduleChanges`. A
+  validation issue's `path` is `["model"]` or `["fallbackModels"]`.
+- `draft.replace` takes `{ config, note? }`; `configSchemaVersion` is gone.
+- A version's `createdBy` is `{ kind: "user", email }`, `{ kind: "api_key", keyId }` or `{ kind: "agent", agentId }`,
+  and `source` is `app`, `api`, `mcp` or `assistant`. `changedSections` is gone: use `versions.compare`.
+
+#### Responses and lists
+
+- Responses use the `{ status, data }` envelope and the SDK returns `data`; lists are flat arrays in `data`.
+- Every paged list returns `{ data, nextPageToken }`. `clients.conversations` returns one page across workspaces, each
+  conversation with its `workspaceId` (`offset` and `ClientConversations` are gone), and has
+  `clients.iterateConversations`. `search.conversations` takes camelCase parameters and returns
+  `SearchConversationsPage`, with `search.iterate`. `chat.list` returns `{ data, nextPageToken }` (read `data` where
+  you read `chats`). `tools.functions.runs` pages with `pageToken` and returns `nextPageToken` (`cursor` is
+  deprecated).
+- One workspace per call: with a credential that covers several, set the client's `workspace` option or the API
+  answers `InvalidRequestError` with the choices in `error.available`. The SDK-only `*ListItem` types are gone
+  (`ChannelListItem`, `CampaignListItem`, `CampaignAudienceListItem`, `TemplateListItem`, `TagListItem`,
+  `CustomFieldListItem`): use `Channel`, `Campaign`, `CampaignAudienceMember`, `WhatsAppTemplate`, `Tag` and
+  `CustomField`. `clients.get` and `clients.delete` follow this rule too.
+- `usage.*` returns one object for the workspace instead of an array per workspace. `workspaces.list` has no `count`
+  (use `workspaces.length`). `docs.search` returns `DocSearchHit[]`. `tags.delete` returns `{ id, deleted: true }`.
+
+#### Renamed and changed resources
+
+- WhatsApp templates moved from `platica.templates` to `platic.whatsapp.templates`, and their types carry the name
+  (`WhatsAppTemplate`, `CreateWhatsAppTemplateParams`…). `list` returns `{ templates, warnings }` (it was
+  `{ templates, wabaErrors }`).
+- A channel has no `provider`: `Channel.provider`, `ChannelProvider`, `DomainMailboxProvider` and
+  `DOMAIN_MAILBOX_PROVIDERS` are gone. Use `isEmailMailbox(channel)`; `emailMailboxKind` is deprecated, and a
+  conversation's `email.provider` still says `gmail`, `outlook` or `domain`.
+- `channels.connect` with `whatsapp`, `email`, `gmail` or `outlook` starts a connection completed in Platica
+  (`completion: "wizard"`) instead of throwing `ConflictError`. `ChannelConnection` has the new fields `completion`,
+  `shareUrl` and `createdAt`.
+
+#### Errors
+
+- Errors carry a specific `code` (for example `CLIENT_NOT_FOUND`, `CONVERSATION_NOT_FOUND`, `SERVICE_WINDOW_CLOSED`,
+  `TAG_NOT_FOUND`): test `error.code` instead of the message.
+- A validation error is always `details.issues`, each `{ path: [...], message, code? }`; it was `details.errors` with
+  a dotted `field` for template sends.
+
+[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/platicamx/platic-sdk/releases/tag/v0.7.0
