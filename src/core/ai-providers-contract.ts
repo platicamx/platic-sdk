@@ -42,6 +42,11 @@ export interface AiProvider {
   /** `OpenAI`, `Google`, `Anthropic` or `xAI`. */
   name: string;
   status: AiProviderStatus;
+  /**
+   * Why the key fails, in one word: `ok`, `key_rejected` (the provider refuses it), `no_credit` (the account has no
+   * balance) or `no_model_access` (the key cannot run the models). Null without a key.
+   */
+  health: "ok" | "key_rejected" | "no_credit" | "no_model_access" | null;
   /** Null while no key is connected. */
   fallback: AiProviderFallback | null;
   /** ISO 8601: the last test of the key. */
