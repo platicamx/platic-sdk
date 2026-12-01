@@ -1,0 +1,88 @@
+{
+  "name": "platic-sdk",
+  "version": "0.7.0-next.0",
+  "description": "Official TypeScript client for the Platica API: AI agents for WhatsApp, Instagram, Messenger and web chat, with their versions, knowledge files, tools, channels, contacts, conversations, campaigns, webhooks and evals.",
+  "keywords": [
+    "platic",
+    "platica",
+    "sdk",
+    "api-client",
+    "typescript",
+    "ai-agents",
+    "chatbot",
+    "whatsapp",
+    "whatsapp-business",
+    "instagram",
+    "messenger",
+    "webhooks"
+  ],
+  "homepage": "https://docs.platica.mx",
+  "bugs": {
+    "url": "https://github.com/platicamx/platic-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/platicamx/platic-sdk.git"
+  },
+  "license": "MIT",
+  "author": "Platica (https://platica.mx)",
+  "private": false,
+  "type": "module",
+  "engines": {
+    "node": ">=20.3"
+  },
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "openapi/agents-v1.json",
+    "openapi/files-v1.json",
+    "openapi/support-v1.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "generate:check": "node scripts/generate.mjs --check",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/write-cjs-package.mjs",
+    "test": "vitest run --config vitest.config.ts",
+    "test:coverage": "vitest run --config vitest.config.ts --coverage",
+    "test:package": "node test/package/pack-and-use.mjs",
+    "examples:check": "node scripts/check-examples.mjs",
+    "check": "npm run generate:check && npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run examples:check && npm run build && npm run test:package"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "^22.19.0",
+    "@vitest/coverage-v8": "4.1.5",
+    "eslint": "10.13.0",
+    "globals": "17.13.0",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.0",
+    "vitest": "4.1.5"
+  }
+}

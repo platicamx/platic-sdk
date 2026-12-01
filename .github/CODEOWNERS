@@ -1,0 +1,9 @@
+# Every change needs a review from the maintainers (branch protection on `main` requires code owner review).
+* @platicamx/devs
+
+# What decides how the package is built and published.
+/.github/ @platicamx/devs
+/package.json @platicamx/devs
+/package-lock.json @platicamx/devs
+/.npmrc @platicamx/devs
+/scripts/ @platicamx/devs

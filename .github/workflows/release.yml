@@ -1,0 +1,90 @@
+name: release
+
+# Publishes the package to npm when a `v*` tag is pushed, through npm trusted publishing: npm trusts this workflow over
+# OIDC, so there is no npm token in the repository, and every version carries a provenance statement (visible on
+# npmjs.com) of the commit and workflow that built it. The `verify` job checks everything and packs the tarball; the
+# `publish` job runs in the `npm` environment, which waits for a maintainer's approval, and publishes that exact
+# tarball. A version with a pre-release suffix (`1.2.0-next.0`) goes to the `next` dist-tag, any other to `latest`.
+# See "Releasing" in CONTRIBUTING.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      dist-tag: ${{ steps.version.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependency cache in a release: a poisoned cache must not reach what gets published.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Check the tag against package.json
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          private=$(node -p "require('./package.json').private === true")
+          if [ "$private" = "true" ]; then
+            echo "::error::package.json is private"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          case "$version" in
+            *-*) echo "dist-tag=next" >> "$GITHUB_OUTPUT" ;;
+            *) echo "dist-tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm pack --pack-destination "$RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Requires a maintainer's approval (Settings → Environments → npm → Required reviewers), and only `v*` tags may
+    # deploy to it. npm's trusted publisher for platic-sdk names this workflow file and this environment.
+    environment: npm
+    permissions:
+      # Lets npm exchange the workflow's OIDC token for a one-time publish credential and sign the provenance
+      # statement. Nothing in this job can write to the repository.
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Check the npm version
+        # Trusted publishing needs npm 11.5.1 or newer.
+        run: |
+          node -e "const [a,b,c]=process.argv[1].split('.').map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$(npm --version)" \
+            || { echo "::error::npm $(npm --version) cannot use trusted publishing (needs 11.5.1+)"; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+      - name: Publish to npm
+        run: npm publish package/*.tgz --tag "${{ needs.verify.outputs.dist-tag }}"

@@ -1,0 +1,3240 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Platica API: files",
+    "version": "1.0.0",
+    "description": "The workspace's files: one file serves several agents, is processed once, and each agent has it active or paused. Files and their connections are live, outside the agents' versions. The workspace comes from the credential."
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/files": {
+      "get": {
+        "operationId": "listFiles",
+        "summary": "List the workspace's library",
+        "description": "Needs Integrations.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/PageToken"
+          },
+          {
+            "$ref": "#/components/parameters/KindFilter"
+          },
+          {
+            "$ref": "#/components/parameters/LifecycleFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createFile",
+        "summary": "Add knowledge from text, a URL or a small inline file",
+        "description": "With `attachment.agentId` it is an upload to that agent and needs only editing it; the link starts paused and activates when the content is ready. Without an attachment it needs Integrations. Processing is asynchronous: follow `statusUrl`.",
+        "tags": [
+          "Knowledge"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/files/upload": {
+      "post": {
+        "operationId": "createUpload",
+        "summary": "Open an upload session for a large file",
+        "description": "Same permissions as createFile. The session URI comes only in the first answer; a replay answers `upload: null`. Not for MCP.",
+        "tags": [
+          "Knowledge"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadAcceptedEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}": {
+      "get": {
+        "operationId": "getFile",
+        "summary": "Get a file",
+        "description": "Needs Integrations, or editing every agent that uses it. `include=affectedAgents` lists the agents and gives the `confirmationToken` that deleting needs.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FileId"
+          },
+          {
+            "$ref": "#/components/parameters/Include"
+          },
+          {
+            "$ref": "#/components/parameters/AffectedLimit"
+          },
+          {
+            "$ref": "#/components/parameters/AffectedPageToken"
+          },
+          {
+            "$ref": "#/components/parameters/DownloadTarget"
+          },
+          {
+            "$ref": "#/components/parameters/UploadIdFilter"
+          },
+          {
+            "$ref": "#/components/parameters/AcknowledgeUnreviewed"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchFile",
+        "summary": "Rename a file or replace its content",
+        "description": "Needs Integrations, or editing every agent that uses it: the change reaches all of them. A replacement is processed again (202); the current content keeps serving until the new one is ready.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchFileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileEnvelope"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AcceptedEnvelope"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UploadAcceptedEnvelope"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICT`: the resource kept changing while it was being saved. Nothing was written; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFile",
+        "summary": "Delete a file from the library",
+        "description": "Needs Integrations and the `confirmationToken` of `include=affectedAgents`. Every agent that used it stops using it. 202 while it is being removed, 204 when done.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteFileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletingEnvelope"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Done, without a body."
+          },
+          "409": {
+            "description": "`CONFLICT`: the file or the agents using it changed. Read it again with `include=affectedAgents` and retry with its new `confirmationToken`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}/jobs/{uploadId}": {
+      "get": {
+        "operationId": "getFileJob",
+        "summary": "Progress of a file's processing",
+        "description": "Same permission as getFile. A failed job answers 200 with its error.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FileId"
+          },
+          {
+            "$ref": "#/components/parameters/UploadId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agentId}/files": {
+      "get": {
+        "operationId": "listAgentFiles",
+        "summary": "List the knowledge an agent uses",
+        "description": "Needs reading the agent. Each entry has the link (active or paused) and a summary of its file.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/PageToken"
+          },
+          {
+            "$ref": "#/components/parameters/StateFilter"
+          },
+          {
+            "$ref": "#/components/parameters/FileIdFilter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFilesPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agentId}/files/{fileId}/jobs/{uploadId}": {
+      "get": {
+        "operationId": "getAgentFileJob",
+        "summary": "Progress of a file the agent uses",
+        "description": "Needs reading the agent, while the agent uses the file.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/FileId"
+          },
+          {
+            "$ref": "#/components/parameters/UploadId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/agents/{agentId}/files/{fileId}": {
+      "put": {
+        "operationId": "attachFile",
+        "summary": "Connect a library file to an agent",
+        "description": "Needs Integrations and editing the agent.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkEnvelope"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchLink",
+        "summary": "Pause, activate or schedule a file for an agent",
+        "description": "Needs editing the agent. Only this agent changes; other agents that use the file keep their state. `schedule` sets when the engine activates or pauses it (future dates, at most 366 days ahead); an activation re-checks that whoever scheduled it can still edit the agent.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchLinkInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICT`: the resource kept changing while it was being saved. Nothing was written; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "unlinkFile",
+        "summary": "Disconnect a file from an agent",
+        "description": "Needs editing the agent. The file stays in the library and in the other agents.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AgentId"
+          },
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done, without a body."
+          },
+          "409": {
+            "description": "`CONFLICT`: the resource kept changing while it was being saved. Nothing was written; try again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}/reprocess": {
+      "post": {
+        "operationId": "reprocessFile",
+        "summary": "Read a file again",
+        "description": "Same permission as patchFile. A web page is fetched again; any other file is processed again from its stored original (409 SOURCE_UNAVAILABLE when there is none). Also retries a failed file. One job per file and 30 per workspace apply. If the text did not change, the job ends `ready` with `result: unchanged`.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReprocessInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}/metadata/suggestion": {
+      "post": {
+        "operationId": "suggestMetadata",
+        "summary": "Suggest a title and description from the content",
+        "description": "Same permission as getFile. Nothing is saved. 409 FILE_NOT_READY without usable content; 503 when the model does not answer.",
+        "tags": [
+          "Knowledge"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/FileId"
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestMetadataInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Answer of the contract.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataSuggestionEnvelope"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "API key or OAuth token."
+      }
+    },
+    "schemas": {
+      "FilesPage": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fileId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "file",
+                    "url",
+                    "text"
+                  ]
+                },
+                "lifecycle": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "deleting"
+                  ]
+                },
+                "activeVersionId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pipelineStatus": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "awaiting_upload",
+                        "queued",
+                        "parsing",
+                        "chunking",
+                        "embedding",
+                        "ready",
+                        "failed"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "latestUploadId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "attachmentCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "sourceUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "refresh": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "intervalHours": {
+                          "type": "number",
+                          "enum": [
+                            6,
+                            12,
+                            24,
+                            48,
+                            72,
+                            168,
+                            336,
+                            720
+                          ]
+                        },
+                        "nextRunAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "lastRunAt": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "lastResult": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "updated",
+                                "unchanged",
+                                "failed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "lastError": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 256
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "intervalHours",
+                        "nextRunAt",
+                        "lastRunAt",
+                        "lastResult",
+                        "lastError"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "content": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "versionId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "mediaType": {
+                          "type": "string",
+                          "const": "text/markdown"
+                        }
+                      },
+                      "required": [
+                        "versionId",
+                        "text",
+                        "mediaType"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "download": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "maxLength": 32768,
+                          "format": "uri",
+                          "pattern": "^https\\:\\/\\/"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        },
+                        "target": {
+                          "type": "string",
+                          "enum": [
+                            "current",
+                            "original",
+                            "candidate"
+                          ]
+                        },
+                        "uploadId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "versionId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "fileName": {
+                          "type": "string",
+                          "enum": [
+                            "original.bin",
+                            "contenido.md"
+                          ]
+                        },
+                        "mediaType": {
+                          "type": "string",
+                          "enum": [
+                            "application/octet-stream",
+                            "text/plain"
+                          ]
+                        },
+                        "byteSize": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 52428800
+                        },
+                        "reviewStatus": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "approved",
+                            "rejected"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url",
+                        "expiresAt",
+                        "target",
+                        "uploadId",
+                        "versionId",
+                        "fileName",
+                        "mediaType",
+                        "byteSize",
+                        "reviewStatus"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "affectedAgents": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "agentId": {
+                            "type": "string"
+                          },
+                          "displayName": {
+                            "type": "string",
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "agentId",
+                          "displayName"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 200
+                    },
+                    "nextPageToken": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "confirmationToken": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8192
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "nextPageToken",
+                    "total",
+                    "confirmationToken"
+                  ],
+                  "additionalProperties": false
+                },
+                "deletion": {
+                  "type": "object",
+                  "properties": {
+                    "operationId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "status": {
+                      "type": "string",
+                      "const": "pending"
+                    }
+                  },
+                  "required": [
+                    "operationId",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "fileId",
+                "title",
+                "description",
+                "kind",
+                "lifecycle",
+                "activeVersionId",
+                "pipelineStatus",
+                "latestUploadId",
+                "attachmentCount",
+                "createdAt",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "nextPageToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "nextPageToken"
+        ],
+        "additionalProperties": false
+      },
+      "AgentFilesPage": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "link": {
+                  "type": "object",
+                  "properties": {
+                    "agentId": {
+                      "type": "string"
+                    },
+                    "fileId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused"
+                      ]
+                    },
+                    "attachedAt": {
+                      "type": "string"
+                    },
+                    "activateOnReady": {
+                      "type": "boolean"
+                    },
+                    "schedule": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "activateAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "pauseAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "last": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "action": {
+                                      "type": "string",
+                                      "enum": [
+                                        "activate",
+                                        "pause"
+                                      ]
+                                    },
+                                    "ranAt": {
+                                      "type": "string"
+                                    },
+                                    "outcome": {
+                                      "type": "string",
+                                      "enum": [
+                                        "applied",
+                                        "failed"
+                                      ]
+                                    },
+                                    "message": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 256
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "action",
+                                    "ranAt",
+                                    "outcome",
+                                    "message"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "activateAt",
+                            "pauseAt",
+                            "last"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "agentId",
+                    "fileId",
+                    "state",
+                    "attachedAt",
+                    "activateOnReady"
+                  ],
+                  "additionalProperties": false
+                },
+                "file": {
+                  "type": "object",
+                  "properties": {
+                    "fileId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "file",
+                        "url",
+                        "text"
+                      ]
+                    },
+                    "lifecycle": {
+                      "type": "string",
+                      "enum": [
+                        "available",
+                        "deleting"
+                      ]
+                    },
+                    "activeVersionId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "pipelineStatus": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "awaiting_upload",
+                            "queued",
+                            "parsing",
+                            "chunking",
+                            "embedding",
+                            "ready",
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "latestUploadId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hasUsableContent": {
+                      "type": "boolean"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "sourceUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4096
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "refresh": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "intervalHours": {
+                              "type": "number",
+                              "enum": [
+                                6,
+                                12,
+                                24,
+                                48,
+                                72,
+                                168,
+                                336,
+                                720
+                              ]
+                            },
+                            "nextRunAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastRunAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastResult": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "updated",
+                                    "unchanged",
+                                    "failed"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lastError": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 256
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "intervalHours",
+                            "nextRunAt",
+                            "lastRunAt",
+                            "lastResult",
+                            "lastError"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "fileId",
+                    "title",
+                    "kind",
+                    "lifecycle",
+                    "activeVersionId",
+                    "pipelineStatus",
+                    "latestUploadId",
+                    "hasUsableContent"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "link",
+                "file"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200
+          },
+          "nextPageToken": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "nextPageToken"
+        ],
+        "additionalProperties": false
+      },
+      "FileEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "url",
+                  "text"
+                ]
+              },
+              "lifecycle": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "deleting"
+                ]
+              },
+              "activeVersionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "pipelineStatus": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "awaiting_upload",
+                      "queued",
+                      "parsing",
+                      "chunking",
+                      "embedding",
+                      "ready",
+                      "failed"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "latestUploadId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "attachmentCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "sourceUrl": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "refresh": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "intervalHours": {
+                        "type": "number",
+                        "enum": [
+                          6,
+                          12,
+                          24,
+                          48,
+                          72,
+                          168,
+                          336,
+                          720
+                        ]
+                      },
+                      "nextRunAt": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lastRunAt": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lastResult": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "updated",
+                              "unchanged",
+                              "failed"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "lastError": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "intervalHours",
+                      "nextRunAt",
+                      "lastRunAt",
+                      "lastResult",
+                      "lastError"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "content": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "versionId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "mediaType": {
+                        "type": "string",
+                        "const": "text/markdown"
+                      }
+                    },
+                    "required": [
+                      "versionId",
+                      "text",
+                      "mediaType"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "download": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 32768,
+                        "format": "uri",
+                        "pattern": "^https\\:\\/\\/"
+                      },
+                      "expiresAt": {
+                        "type": "string"
+                      },
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "current",
+                          "original",
+                          "candidate"
+                        ]
+                      },
+                      "uploadId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "versionId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fileName": {
+                        "type": "string",
+                        "enum": [
+                          "original.bin",
+                          "contenido.md"
+                        ]
+                      },
+                      "mediaType": {
+                        "type": "string",
+                        "enum": [
+                          "application/octet-stream",
+                          "text/plain"
+                        ]
+                      },
+                      "byteSize": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 52428800
+                      },
+                      "reviewStatus": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "approved",
+                          "rejected"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "url",
+                      "expiresAt",
+                      "target",
+                      "uploadId",
+                      "versionId",
+                      "fileName",
+                      "mediaType",
+                      "byteSize",
+                      "reviewStatus"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "affectedAgents": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "agentId": {
+                          "type": "string"
+                        },
+                        "displayName": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "agentId",
+                        "displayName"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 200
+                  },
+                  "nextPageToken": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "total": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "confirmationToken": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8192
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "data",
+                  "nextPageToken",
+                  "total",
+                  "confirmationToken"
+                ],
+                "additionalProperties": false
+              },
+              "deletion": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "status": {
+                    "type": "string",
+                    "const": "pending"
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "fileId",
+              "title",
+              "description",
+              "kind",
+              "lifecycle",
+              "activeVersionId",
+              "pipelineStatus",
+              "latestUploadId",
+              "attachmentCount",
+              "createdAt",
+              "updatedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "JobEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "uploadId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "awaiting_upload",
+                  "queued",
+                  "parsing",
+                  "chunking",
+                  "embedding",
+                  "ready",
+                  "failed"
+                ]
+              },
+              "terminal": {
+                "type": "boolean"
+              },
+              "hasUsableContent": {
+                "type": "boolean"
+              },
+              "activeVersionId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "error": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "enum": [
+                          "PROCESSING_FAILED",
+                          "SOURCE_INVALID",
+                          "UPLOAD_EXPIRED",
+                          "AUTHORITY_REVOKED",
+                          "PROCESSING_TIMEOUT",
+                          "SOURCE_LIMIT_EXCEEDED",
+                          "STORAGE_LIMIT_EXCEEDED",
+                          "SOURCE_CONTENT_MISMATCH",
+                          "SOURCE_FORMAT_REJECTED",
+                          "SOURCE_CONTAINER_INVALID",
+                          "SOURCE_CONTAINER_LIMIT_EXCEEDED",
+                          "SOURCE_INSPECTION_INCOMPLETE",
+                          "SOURCE_PAGE_LIMIT_EXCEEDED",
+                          "SOURCE_DERIVED_LIMIT_EXCEEDED",
+                          "CONTENT_POLICY_REJECTED",
+                          "CONTENT_REVIEW_UNAVAILABLE",
+                          "CONTENT_REVIEW_INCOMPLETE"
+                        ]
+                      },
+                      "message": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      }
+                    },
+                    "required": [
+                      "code",
+                      "message"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "moderation": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "approved",
+                      "rejected"
+                    ]
+                  },
+                  "reasonCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "INPUT_NOT_CHECKED",
+                          "CHECKER_UNAVAILABLE",
+                          "CHECKER_ERROR",
+                          "CHECKER_TIMEOUT",
+                          "REVIEW_INCOMPLETE",
+                          "POLICY_VIOLATION"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "message": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "checkedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "policyVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "reasonCode",
+                  "message",
+                  "checkedAt",
+                  "policyVersion"
+                ],
+                "additionalProperties": false
+              },
+              "trigger": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "replace",
+                  "reprocess",
+                  "refresh",
+                  "migration"
+                ]
+              },
+              "result": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "updated",
+                      "unchanged"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "fileId",
+              "uploadId",
+              "status",
+              "terminal",
+              "hasUsableContent",
+              "activeVersionId",
+              "error",
+              "createdAt",
+              "updatedAt",
+              "moderation"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "LinkEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "agentId": {
+                "type": "string"
+              },
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused"
+                ]
+              },
+              "attachedAt": {
+                "type": "string"
+              },
+              "activateOnReady": {
+                "type": "boolean"
+              },
+              "schedule": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "activateAt": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "pauseAt": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "last": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "activate",
+                                  "pause"
+                                ]
+                              },
+                              "ranAt": {
+                                "type": "string"
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": [
+                                  "applied",
+                                  "failed"
+                                ]
+                              },
+                              "message": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "action",
+                              "ranAt",
+                              "outcome",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "activateAt",
+                      "pauseAt",
+                      "last"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "agentId",
+              "fileId",
+              "state",
+              "attachedAt",
+              "activateOnReady"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "AcceptedEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "type": "boolean",
+                "const": true
+              },
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "uploadId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "agentId": {
+                        "type": "string"
+                      },
+                      "fileId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "active",
+                          "paused"
+                        ]
+                      },
+                      "attachedAt": {
+                        "type": "string"
+                      },
+                      "activateOnReady": {
+                        "type": "boolean"
+                      },
+                      "schedule": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "activateAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "pauseAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "last": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "action": {
+                                        "type": "string",
+                                        "enum": [
+                                          "activate",
+                                          "pause"
+                                        ]
+                                      },
+                                      "ranAt": {
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "type": "string",
+                                        "enum": [
+                                          "applied",
+                                          "failed"
+                                        ]
+                                      },
+                                      "message": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 256
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "action",
+                                      "ranAt",
+                                      "outcome",
+                                      "message"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "activateAt",
+                              "pauseAt",
+                              "last"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "agentId",
+                      "fileId",
+                      "state",
+                      "attachedAt",
+                      "activateOnReady"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "statusUrl": {
+                "type": "string",
+                "maxLength": 8192
+              }
+            },
+            "required": [
+              "accepted",
+              "fileId",
+              "uploadId",
+              "link",
+              "statusUrl"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "UploadAcceptedEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "accepted": {
+                "type": "boolean",
+                "const": true
+              },
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "uploadId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "agentId": {
+                        "type": "string"
+                      },
+                      "fileId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "active",
+                          "paused"
+                        ]
+                      },
+                      "attachedAt": {
+                        "type": "string"
+                      },
+                      "activateOnReady": {
+                        "type": "boolean"
+                      },
+                      "schedule": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "activateAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "pauseAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "last": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "action": {
+                                        "type": "string",
+                                        "enum": [
+                                          "activate",
+                                          "pause"
+                                        ]
+                                      },
+                                      "ranAt": {
+                                        "type": "string"
+                                      },
+                                      "outcome": {
+                                        "type": "string",
+                                        "enum": [
+                                          "applied",
+                                          "failed"
+                                        ]
+                                      },
+                                      "message": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 256
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "action",
+                                      "ranAt",
+                                      "outcome",
+                                      "message"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "activateAt",
+                              "pauseAt",
+                              "last"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "agentId",
+                      "fileId",
+                      "state",
+                      "attachedAt",
+                      "activateOnReady"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "statusUrl": {
+                "type": "string",
+                "maxLength": 8192
+              }
+            },
+            "required": [
+              "accepted",
+              "fileId",
+              "uploadId",
+              "link",
+              "statusUrl"
+            ],
+            "additionalProperties": false
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "const": "PUT"
+                  },
+                  "sessionUri": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32768,
+                    "format": "uri",
+                    "pattern": "^https\\:\\/\\/storage\\.googleapis\\.com\\/upload\\/storage\\/v1\\/b\\/"
+                  },
+                  "admissionExpiresAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "method",
+                  "sessionUri",
+                  "admissionExpiresAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "data",
+          "upload"
+        ],
+        "additionalProperties": false
+      },
+      "DeletingEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "lifecycle": {
+                "type": "string",
+                "const": "deleting"
+              },
+              "operationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              }
+            },
+            "required": [
+              "fileId",
+              "lifecycle",
+              "operationId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "MetadataSuggestionEnvelope": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "success"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "status",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "CreateFileInput": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "attachment": {
+                "type": "object",
+                "properties": {
+                  "agentId": {
+                    "type": "string"
+                  },
+                  "activateOnReady": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "agentId"
+                ],
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "attachment": {
+                "type": "object",
+                "properties": {
+                  "agentId": {
+                    "type": "string"
+                  },
+                  "activateOnReady": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "agentId"
+                ],
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "url"
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 4096
+              },
+              "refresh": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "intervalHours": {
+                        "type": "number",
+                        "enum": [
+                          6,
+                          12,
+                          24,
+                          48,
+                          72,
+                          168,
+                          336,
+                          720
+                        ]
+                      }
+                    },
+                    "required": [
+                      "intervalHours"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "attachment": {
+                "type": "object",
+                "properties": {
+                  "agentId": {
+                    "type": "string"
+                  },
+                  "activateOnReady": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "agentId"
+                ],
+                "additionalProperties": false
+              },
+              "type": {
+                "type": "string",
+                "const": "file"
+              },
+              "fileName": {
+                "type": "string"
+              },
+              "contentType": {
+                "type": "string",
+                "maxLength": 127,
+                "pattern": "^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$"
+              },
+              "contentBase64": {
+                "type": "string",
+                "minLength": 4,
+                "maxLength": 1398104
+              }
+            },
+            "required": [
+              "type",
+              "fileName",
+              "contentType",
+              "contentBase64"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "UploadInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "attachment": {
+            "type": "object",
+            "properties": {
+              "agentId": {
+                "type": "string"
+              },
+              "activateOnReady": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "agentId"
+            ],
+            "additionalProperties": false
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string",
+            "maxLength": 127,
+            "pattern": "^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$"
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 52428800
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "byteSize"
+        ],
+        "additionalProperties": false
+      },
+      "PatchFileInput": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "refresh": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "intervalHours": {
+                        "type": "number",
+                        "enum": [
+                          6,
+                          12,
+                          24,
+                          48,
+                          72,
+                          168,
+                          336,
+                          720
+                        ]
+                      }
+                    },
+                    "required": [
+                      "intervalHours"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "replacement": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "text"
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "url"
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "file"
+                      },
+                      "fileName": {
+                        "type": "string"
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "maxLength": 127,
+                        "pattern": "^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$"
+                      },
+                      "contentBase64": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 1398104
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "fileName",
+                      "contentType",
+                      "contentBase64"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "upload"
+                      },
+                      "fileName": {
+                        "type": "string"
+                      },
+                      "contentType": {
+                        "type": "string",
+                        "maxLength": 127,
+                        "pattern": "^[a-z0-9!#$&^_.+-]+\\/[a-z0-9!#$&^_.+-]+$"
+                      },
+                      "byteSize": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 52428800
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "fileName",
+                      "contentType",
+                      "byteSize"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "replacement"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PatchLinkInput": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "activateAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pauseAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeleteFileInput": {
+        "type": "object",
+        "properties": {
+          "confirmationToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          }
+        },
+        "required": [
+          "confirmationToken"
+        ],
+        "additionalProperties": false
+      },
+      "ReprocessInput": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "SuggestMetadataInput": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "title",
+                "description"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "The HTTP status."
+          },
+          "error": {
+            "type": "string",
+            "description": "A fixed text for the status."
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "UNAUTHENTICATED",
+                  "RESOURCE_NOT_ACCESSIBLE",
+                  "INVALID_INPUT",
+                  "SIZE_LIMIT_EXCEEDED",
+                  "FILE_NOT_READY",
+                  "FILE_JOB_IN_PROGRESS",
+                  "QUOTA_EXCEEDED",
+                  "SHARED_FILE_REQUIRES_FILES_API",
+                  "ACTIVATION_POLICY_MISMATCH",
+                  "ACCEPTANCE_INCOMPLETE",
+                  "FILE_DELETED",
+                  "JOB_GONE",
+                  "CONTENT_REQUIRES_DOWNLOAD",
+                  "SOURCE_LIMIT_EXCEEDED",
+                  "STORAGE_LIMIT_EXCEEDED",
+                  "INVALID_UI_CONTEXT",
+                  "INVALID_CONTENT_TYPE",
+                  "INTERNAL_ERROR",
+                  "DOWNLOAD_NOT_READY",
+                  "DOWNLOAD_BLOCKED",
+                  "DOWNLOAD_GONE",
+                  "FILE_UNAVAILABLE",
+                  "DOWNLOAD_UNAVAILABLE",
+                  "SOURCE_UNAVAILABLE",
+                  "COPY_INCOMPLETE",
+                  "KNOWLEDGE_NOT_ENABLED",
+                  "KNOWLEDGE_ENGINE_UNAVAILABLE",
+                  "AGENT_NOT_FOUND",
+                  "TEMPORARILY_UNAVAILABLE",
+                  "CONFLICT"
+                ],
+                "description": "Stable code of the error."
+              },
+              "message": {
+                "type": "string",
+                "description": "For people."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "maxItems": 32
+              },
+              "fileId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "uploadId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "operationId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "status": {
+                "type": "string",
+                "const": "complete"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "error",
+          "details"
+        ],
+        "description": "Error body. `details.code` is a stable code; `details.message` is for people."
+      }
+    },
+    "parameters": {
+      "AgentId": {
+        "name": "agentId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "FileId": {
+        "name": "fileId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        }
+      },
+      "UploadId": {
+        "name": "uploadId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      },
+      "PageToken": {
+        "name": "pageToken",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "KindFilter": {
+        "name": "kind",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "file",
+            "url",
+            "text"
+          ]
+        }
+      },
+      "LifecycleFilter": {
+        "name": "lifecycle",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "available",
+            "deleting"
+          ]
+        }
+      },
+      "StateFilter": {
+        "name": "state",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused"
+          ]
+        }
+      },
+      "FileIdFilter": {
+        "name": "fileId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        }
+      },
+      "Include": {
+        "name": "include",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "content",
+            "download",
+            "affectedAgents",
+            "content,download",
+            "content,affectedAgents",
+            "download,affectedAgents",
+            "content,download,affectedAgents"
+          ]
+        }
+      },
+      "AffectedLimit": {
+        "name": "affectedLimit",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "AffectedPageToken": {
+        "name": "affectedPageToken",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "DownloadTarget": {
+        "name": "downloadTarget",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "current",
+            "original",
+            "candidate"
+          ]
+        }
+      },
+      "UploadIdFilter": {
+        "name": "uploadId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        "description": "Only with an unreviewed download (`original` or `candidate`)."
+      },
+      "AcknowledgeUnreviewed": {
+        "name": "acknowledgeUnreviewed",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "const": "true"
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Error. `details.code` is a stable code.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    }
+  }
+}
