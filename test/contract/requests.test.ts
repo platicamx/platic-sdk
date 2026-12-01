@@ -76,6 +76,13 @@ const SEARCH_META = {
 };
 const SEARCH_ANSWER = { success: true, ...SEARCH_META, results: [{ conversationId: "c1" }], warnings: [] };
 
+const ACTION_META = { fields: ["id", "status"], include: [], requestId: "r", resourceVersion: "v_2", changed: true, effects: {}, replayed: false };
+/** The answer of a V2 conversation action and what its method returns: the conversation afterwards and `meta`. */
+const acted = (action: string) => {
+  const body = { data: { id: "c9", status: "active" }, meta: { ...ACTION_META, action } };
+  return { answer: json(200, { status: "success", ...body }), result: body };
+};
+
 type Case = {
   call: (platic: Platic) => Promise<unknown>;
   path: string;
@@ -85,6 +92,8 @@ type Case = {
   answer?: Response;
   /** What the method returns, when it is not the `data` of the answer. */
   result?: unknown;
+  /** `If-Resource-Version`, when the call sends `expectedVersion`. */
+  version?: string;
 };
 
 // One line per operation, so the table reads as a table.
@@ -513,29 +522,79 @@ const cases: Record<OperationId, Case> = {
   },
 
   // --- conversations ---
-  listConversations: {
+  listConversationsV2: {
     call: (p) =>
-      p.conversations.list({ limit: 3, pageToken: "c1", channelId: "wb-1", platform: "email", sortBy: "creationDate", sortDirection: "asc", kind: "all", tags: ["vip"], dateFilter: { type: "specific", date: "2030-01-02" }, escalationId: ["et 1", "et_2"], caseStatus: "any" }),
-    path: "/v1/conversations",
-    query: { limit: "3", pageToken: "c1", channelId: "wb-1", platform: "email", sortBy: "creationDate", sortDirection: "asc", kind: "all", tags: "vip", dateFilter: '{"type":"specific","date":"2030-01-02"}', escalationId: "et 1,et_2", caseStatus: "any" },
-    answer: json(200, { workspaces: [{ id: "ws1", name: "Main", conversations: [CONVERSATION] }] }),
-    result: { data: [{ ...CONVERSATION, workspaceId: "ws1" }], nextPageToken: null },
+      p.conversations.list({ limit: 3, pageToken: "c1", channelId: "wb-1", platform: "email", sortBy: "createdAt", sortDirection: "asc", status: ["active", "spam"], operation: ["supervised"], tags: ["vip", "a b"], fields: ["status", "cases"], include: ["agents"] }),
+    path: "/v2/conversations",
+    query: { limit: "3", pageToken: "c1", channelId: "wb-1", platform: "email", sortBy: "createdAt", sortDirection: "asc", status: "active,spam", operation: "supervised", tags: "vip,a b", fields: "status,cases", include: "agents" },
+    answer: json(200, { status: "success", data: [{ id: "c9", status: "active" }], nextPageToken: null, pagination: { limit: 3, returnedCount: 1, hasMore: false }, meta: { fields: ["id", "status"], include: ["agents"], requestId: "r" }, included: { agents: [] } }),
+    result: { data: [{ id: "c9", status: "active" }], nextPageToken: null, pagination: { limit: 3, returnedCount: 1, hasMore: false }, meta: { fields: ["id", "status"], include: ["agents"], requestId: "r" }, included: { agents: [] } },
   },
-  getConversation: {
-    call: (p) => p.conversations.get(conversationId, { channelId: "wb-1" }),
-    path: `/v1/conversations/${enc(conversationId)}`,
-    query: { channelId: "wb-1" },
-    answer: json(200, { workspaces: [{ id: "ws1", name: "Main", conversations: [{ ...CONVERSATION, messages: [] }] }] }),
-    result: { ...CONVERSATION, messages: [], workspaceId: "ws1" },
+  getConversationV2: {
+    call: (p) => p.conversations.get(conversationId, { fields: ["topic"], include: ["channels"] }),
+    path: `/v2/conversations/${enc(conversationId)}`,
+    query: { fields: "topic", include: "channels" },
+    answer: json(200, { status: "success", data: { id: "c9", topic: null }, meta: { fields: ["id", "topic"], include: ["channels"], requestId: "r" } }),
+    result: { data: { id: "c9", topic: null }, meta: { fields: ["id", "topic"], include: ["channels"], requestId: "r" } },
   },
-  updateConversation: {
-    call: (p) => p.conversations.update(conversationId, { owners: ["ana@example.com"], status: "finished" }, { channelId: "wb-1" }),
-    path: `/v1/conversations/${enc(conversationId)}`,
-    query: { channelId: "wb-1" },
-    body: { owners: ["ana@example.com"], status: "finished" },
+  listConversationMessagesV2: {
+    call: (p) => p.conversations.messages.list(conversationId, { limit: 2, pageToken: "m1", sortDirection: "asc", fields: ["content"] }),
+    path: `/v2/conversations/${enc(conversationId)}/messages`,
+    query: { limit: "2", pageToken: "m1", sortDirection: "asc", fields: "content" },
+    answer: json(200, { status: "success", data: [], nextPageToken: "m2", pagination: { limit: 2, returnedCount: 0, hasMore: true }, meta: { fields: ["id", "content"], include: [], requestId: "r" } }),
+    result: { data: [], nextPageToken: "m2", pagination: { limit: 2, returnedCount: 0, hasMore: true }, meta: { fields: ["id", "content"], include: [], requestId: "r" } },
   },
-  pauseConversation: { call: (p) => p.conversations.pause(conversationId), path: `/v1/conversations/${enc(conversationId)}/pause` },
-  resumeConversation: { call: (p) => p.conversations.resume(conversationId, { instruction: "Ofrece la cita del lunes." }), path: `/v1/conversations/${enc(conversationId)}/resume`, body: { instruction: "Ofrece la cita del lunes." } },
+  getConversationMessageV2: {
+    call: (p) => p.conversations.messages.get(conversationId, "msg/1"),
+    path: `/v2/conversations/${enc(conversationId)}/messages/msg%2F1`,
+    query: {},
+    answer: json(200, { status: "success", data: { id: "msg/1", role: "user" }, meta: { fields: ["id", "role"], include: [], requestId: "r" } }),
+    result: { data: { id: "msg/1", role: "user" }, meta: { fields: ["id", "role"], include: [], requestId: "r" } },
+  },
+  searchConversationsV2: {
+    call: (p) =>
+      p.conversations.search({ query: "refund", semanticQueries: ["money back"], mode: "hybrid", kind: "chat", filters: { statuses: ["active"], tags: { any: ["vip"] }, assigneeIds: ["team"], dateField: "createdAt", from: "2030-01-01T00:00:00Z" }, ranking: { lexicalWeight: 0.7, semanticWeight: 0.3, rrfK: 60, semanticThreshold: 0.6 }, candidateLimit: 500, limit: 20, pageToken: "s1", fields: ["contactName", "snippet", "score"], include: ["agents"] }),
+    path: "/v2/conversations/search",
+    query: {},
+    body: { query: "refund", semanticQueries: ["money back"], mode: "hybrid", kind: "chat", filters: { statuses: ["active"], tags: { any: ["vip"] }, assigneeIds: ["team"], dateField: "createdAt", from: "2030-01-01T00:00:00Z" }, ranking: { lexicalWeight: 0.7, semanticWeight: 0.3, rrfK: 60, semanticThreshold: 0.6 }, candidateLimit: 500, limit: 20, pageToken: "s1", fields: ["contactName", "snippet", "score"], include: ["agents"] },
+    answer: json(200, { status: "success", data: [{ id: "c9", snippet: "a refund", score: 0.03 }], nextPageToken: "s2", pagination: { limit: 20, returnedCount: 1, hasMore: true }, meta: { fields: ["id", "contactName", "snippet", "score"], include: ["agents"], requestId: "r", search: { mode: "hybrid", totalRelation: "candidate_window", candidateWindow: 500, engines: { lexical: { status: "ok", candidates: 1, found: 1 }, semantic: { status: "ok", candidates: 1 } } } }, included: { agents: [] } }),
+    result: { data: [{ id: "c9", snippet: "a refund", score: 0.03 }], nextPageToken: "s2", pagination: { limit: 20, returnedCount: 1, hasMore: true }, meta: { fields: ["id", "contactName", "snippet", "score"], include: ["agents"], requestId: "r", search: { mode: "hybrid", totalRelation: "candidate_window", candidateWindow: 500, engines: { lexical: { status: "ok", candidates: 1, found: 1 }, semantic: { status: "ok", candidates: 1 } } } }, included: { agents: [] } },
+  },
+  countConversationsV2: {
+    call: (p) => p.conversations.counts({ contactId: "cli 1", channelId: "wb-1", agentId: "ag1", platform: "whatsapp", status: ["active", "finished"], operation: ["supervised"], tags: ["vip", "a b"], assigneeId: "u1", kind: "all", groupBy: ["operation", "agent"] }),
+    path: "/v2/conversations/counts",
+    query: { contactId: "cli 1", channelId: "wb-1", agentId: "ag1", platform: "whatsapp", status: "active,finished", operation: "supervised", tags: "vip,a b", assigneeId: "u1", kind: "all", groupBy: "operation,agent" },
+    answer: json(200, { status: "success", data: { total: 3, totalRelation: "exact", byOperation: { supervised: 3 }, byAgent: { ag1: 3 } }, meta: { requestId: "r" } }),
+    result: { data: { total: 3, totalRelation: "exact", byOperation: { supervised: 3 }, byAgent: { ag1: 3 } }, meta: { requestId: "r" } },
+  },
+  updateConversationV2: {
+    call: (p) => p.conversations.update(conversationId, { topic: "Refund", title: "Order 1042" }, { fields: ["topic", "title"], include: ["assignees"], expectedVersion: "v_1" }),
+    path: `/v2/conversations/${enc(conversationId)}`,
+    query: { fields: "topic,title", include: "assignees" },
+    body: { topic: "Refund", title: "Order 1042" },
+    version: "v_1",
+    answer: json(200, { status: "success", data: { id: "c9", topic: "Refund" }, included: { assignees: [] }, meta: { ...ACTION_META, action: "update", effects: { updatedFields: ["topic", "title"] } } }),
+    result: { data: { id: "c9", topic: "Refund" }, included: { assignees: [] }, meta: { ...ACTION_META, action: "update", effects: { updatedFields: ["topic", "title"] } } },
+  },
+  setConversationTagsV2: { call: (p) => p.conversations.tags.set(conversationId, { tags: ["vip", "a b"] }, { expectedVersion: "v_1" }), path: `/v2/conversations/${enc(conversationId)}/tags`, body: { tags: ["vip", "a b"] }, version: "v_1", ...acted("tags") },
+  patchConversationTagsV2: { call: (p) => p.conversations.tags.update(conversationId, { add: ["vip"], remove: ["lead"] }), path: `/v2/conversations/${enc(conversationId)}/tags`, body: { add: ["vip"], remove: ["lead"] }, ...acted("tags") },
+  setConversationAssigneesV2: { call: (p) => p.conversations.assignees.set(conversationId, { assigneeIds: ["ana@example.com"], assignedToTeam: true }, { expectedVersion: "v_1" }), path: `/v2/conversations/${enc(conversationId)}/assignees`, body: { assigneeIds: ["ana@example.com"], assignedToTeam: true }, version: "v_1", ...acted("assignees") },
+  patchConversationAssigneesV2: { call: (p) => p.conversations.assignees.update(conversationId, { add: ["luis@example.com"], assignedToTeam: false }), path: `/v2/conversations/${enc(conversationId)}/assignees`, body: { add: ["luis@example.com"], assignedToTeam: false }, ...acted("assignees") },
+  pauseConversationV2: { call: (p) => p.conversations.pause(conversationId, { fields: ["operation"] }), path: `/v2/conversations/${enc(conversationId)}/pause`, query: { fields: "operation" }, ...acted("pause") },
+  resumeConversationV2: { call: (p) => p.conversations.resume(conversationId, { instruction: "Offer the Monday appointment." }), path: `/v2/conversations/${enc(conversationId)}/resume`, body: { instruction: "Offer the Monday appointment." }, ...acted("resume") },
+  waitConversationV2: { call: (p) => p.conversations.wait(conversationId, { instruction: "The refund was approved." }), path: `/v2/conversations/${enc(conversationId)}/wait`, body: { instruction: "The refund was approved." }, ...acted("wait") },
+  finishConversationV2: { call: (p) => p.conversations.finish(conversationId), path: `/v2/conversations/${enc(conversationId)}/finish`, ...acted("finish") },
+  archiveConversationV2: { call: (p) => p.conversations.archive(conversationId), path: `/v2/conversations/${enc(conversationId)}/archive`, ...acted("archive") },
+  reopenConversationV2: { call: (p) => p.conversations.reopen(conversationId, { include: ["channels"] }), path: `/v2/conversations/${enc(conversationId)}/reopen`, query: { include: "channels" }, ...acted("reopen") },
+  setConversationAgentV2: { call: (p) => p.conversations.setAgent(conversationId, "agent 2"), path: `/v2/conversations/${enc(conversationId)}/agent`, body: { agentId: "agent 2" }, ...acted("agent") },
+  setConversationSpamV2: { call: (p) => p.conversations.setSpam(conversationId, { spam: true, blockContact: true }), path: `/v2/conversations/${enc(conversationId)}/spam`, body: { spam: true, blockContact: true }, ...acted("spam") },
+  bulkConversationActionV2: {
+    call: (p) => p.conversations.bulk({ action: "assignees", conversationIds: ["c1", "c2"], input: { mode: "replace", assigneeIds: ["ana@example.com"] } }),
+    path: "/v2/conversations/bulk",
+    body: { action: "assignees", conversationIds: ["c1", "c2"], input: { mode: "replace", assigneeIds: ["ana@example.com"] } },
+    answer: json(200, { status: "success", data: { results: [{ id: "c1", ok: true, changed: true, effects: {} }, { id: "c2", ok: false, error: { code: "CONVERSATION_ARCHIVED", message: "Archived" } }] }, meta: { requestId: "r", action: "assignees", replayed: false } }),
+    result: { data: { results: [{ id: "c1", ok: true, changed: true, effects: {} }, { id: "c2", ok: false, error: { code: "CONVERSATION_ARCHIVED", message: "Archived" } }] }, meta: { requestId: "r", action: "assignees", replayed: false } },
+  },
 
   // --- escalations and cases ---
   listEscalations: { call: (p) => p.escalations.list({ ids: [escalationId, "e2"], includeArchived: true }), path: "/v1/escalations", query: { ids: `${escalationId},e2`, includeArchived: "true" } },
@@ -853,7 +912,8 @@ describe("every operation has a public method that sends exactly the contract", 
       expect(request.headers["if-match"]).toBeUndefined();
       if (policyOf(operationId).retry === "key") expect(request.headers["idempotency-key"]).toMatch(/^platic-sdk-[0-9a-f-]{36}$/);
       else expect(request.headers["idempotency-key"]).toBeUndefined();
-      const known = new Set(["authorization", "accept", "user-agent", "content-type", "idempotency-key"]);
+      expect(request.headers["if-resource-version"]).toBe(testCase.version);
+      const known = new Set(["authorization", "accept", "user-agent", "content-type", "idempotency-key", "if-resource-version"]);
       expect(Object.keys(request.headers).filter((name) => !known.has(name))).toEqual([]);
     });
   }

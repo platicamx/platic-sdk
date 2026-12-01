@@ -28,7 +28,7 @@ The API reference and guides live at **[docs.platica.mx](https://docs.platica.mx
   [Agent templates](#agent-templates) · [Chat](#chat) ·
   [Knowledge files](#knowledge-files) · [Tools and secrets](#tools-and-secrets) · [Databases](#databases) ·
   [AI providers](#ai-providers) · [Channels](#channels) · [Web chats](#web-chats) ·
-  [Contacts and messages](#contacts-and-messages) · [Email](#email) · [Escalations and cases](#escalations-and-cases) · [Campaigns](#campaigns) ·
+  [Contacts and messages](#contacts-and-messages) · [Conversations](#conversations) · [Conversation actions](#conversation-actions) · [Email](#email) · [Escalations and cases](#escalations-and-cases) · [Campaigns](#campaigns) ·
   [Evals](#evals) · [Webhooks](#webhooks)
 - [Pagination](#pagination)
 - [Errors](#errors)
@@ -116,8 +116,9 @@ const { workspaces, requires_workspace_argument } = await platic.workspaces.list
 const acme = new Platic({ apiKey: process.env.PLATIC_OAUTH_TOKEN!, workspace: workspaces[0]!.id });
 ```
 
-The lists of contacts and conversations, and reading one conversation, cover every workspace the credential covers and
-put `workspaceId` on each item; with the `workspace` option they answer for that workspace alone. A workspace the API could not read throws
+The list of contacts covers every workspace the credential covers and puts `workspaceId` on each item; with the
+`workspace` option it answers for that workspace alone. Conversations (V2) act on one workspace per call, like every
+other call. A workspace the API could not read throws
 `UNEXPECTED_RESPONSE` instead of returning a list without it. Every other call, `clients.get` and `clients.delete` included, acts on one workspace: with a credential
 that covers several, give the client the `workspace` option, or the API answers `InvalidRequestError` with the ids it
 can use in `error.details.available`.
@@ -126,44 +127,45 @@ can use in `error.details.available`.
 
 Each property of the client is one area of the API. Each method returns the `data` of the API's answer, typed.
 
-| Property                                     | What it is                                                                     | Methods                                                                                                                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agents`                                     | Agents, with a draft, numbered versions and a publication                      | `list` `iterate` `get` `create` `update` `delete` `copy` `publish` `rollback`                                                                                                     |
-| `agents.draft`                               | The version you edit                                                           | `get` `update` `replace` `validate` `restore`                                                                                                                                     |
-| `agents.versions`                            | Every saved version                                                            | `list` `iterate` `get` `compare`                                                                                                                                                  |
-| `agents.publication` · `agents.publications` | What customers talk to, and its history                                        | `get` · `list` `iterate`                                                                                                                                                          |
-| `agents.subagents`                           | Agents an agent hands work to                                                  | `create` `link` `unlink`                                                                                                                                                          |
-| `agents.files`                               | Which library files an agent uses, and when                                    | `list` `iterate` `connect` `setState` `schedule` `disconnect` `job` `waitForJob`                                                                                                  |
-| `agents.tools`                               | Which tools an agent can call                                                  | `list` `available` `connect` `setState` `disconnect`                                                                                                                              |
-| `agents.escalations`                         | Which escalations an agent may escalate with                                   | `list` `connect` `disconnect`                                                                                                                                                     |
-| `agents.templateSetup`                       | The pending items of an agent installed from a template                        | `get` `update`                                                                                                                                                                    |
-| `agents.evals`                               | Eval runs of an agent's versions                                               | `compare` · `runs`: `list` `iterate` `estimate` `start` `get` `wait` `trial` `cancel` · `onPublish`: `get` `set`                                                                  |
-| `agentTemplates`                             | Ready-made agents to install                                                   | `list` `install`                                                                                                                                                                  |
-| `files`                                      | The workspace's library: documents, web pages and text                         | `list` `iterate` `get` `createText` `createUrl` `createFile` `update` `replace` `reprocess` `suggestMetadata` `delete` `job` `waitForJob`                                         |
-| `tools`                                      | The workspace's tool catalog                                                   | `list` `get`                                                                                                                                                                      |
-| `tools.apis`                                 | Custom APIs an agent can call                                                  | `list` `get` `create` `update` `clone` `bindSecret` `test` `enable` `pause` `delete`                                                                                              |
-| `tools.mcp`                                  | MCP servers                                                                    | `list` `get` `create` `update` `bindSecret` `test` `startOAuth` `syncTools` `delete`                                                                                              |
-| `tools.databases`                            | Read-only PostgreSQL and MySQL databases an agent can query                    | `list` `get` `create` `update` `delete` `enable` `pause` `test` `schema` `query` `iterateQuery`                                                                                   |
-| `tools.functions`                            | Custom functions: TypeScript run in isolation, given to agents as `fn_<name>`  | `list` `get` `create` `update` `delete` `verify` `test` `publish` `rollback` `enable` `pause` `versions` `run` `runs` `iterateRuns` `usage` `runtime` `bindSecret` `unbindSecret` |
-| `secrets`                                    | Credentials bound by id to tools and webhooks; their values are never returned | `list` `iterate` `get` `create` `update` `rotate` `revoke` `delete`                                                                                                               |
-| `aiProviders`                                | The workspace's own keys for OpenAI, Google, Anthropic and xAI                 | `list` `connect` `verify` `update` `disconnect`                                                                                                                                   |
-| `webhooks`                                   | Where Platica sends events                                                     | `events` `list` `get` `create` `update` `bindSecret` `test` `delete`                                                                                                              |
-| `evals`                                      | Scenarios and suites shared by the workspace                                   | `profiles`: `list` · `scenarios`: `list` `create` `addVersion` `archive` · `suites`: `list` `create` `update`                                                                     |
-| `chat`                                       | Your application talking to an agent                                           | `send` `list` `iterate` `get`                                                                                                                                                     |
-| `channels`                                   | WhatsApp numbers, Facebook pages, Instagram accounts and mailboxes             | `list` `get` `update` `connect` `disconnect` `delete` · `connections`: `list` `iterate` `get` `renewLink` `select` `cancel` `wait`                                                |
-| `webchats`                                   | The chat widget for your site, or a page hosted by Platica                     | `list` `get` `create` `update` `publish` `delete`                                                                                                                                 |
-| `clients`                                    | Contacts                                                                       | `list` `iterate` `get` `create` `update` `block` `unblock` `resetStrikes` `delete` `conversations` `iterateConversations`                                                         |
-| `conversations`                              | Conversations on every channel, with their history                             | `list` `iterate` `get` `update` `pause` `resume`                                                                                                                                  |
-| `escalations`                                | When an agent hands a conversation to a person, what it collects, to whom      | `list` `get` `create` `update` `archive`                                                                                                                                          |
-| `cases`                                      | Each time a conversation was handed to a person, with its log                  | `list` `iterate` `get` `create` `update` `accept` `close` `addNote` `listEvents`                                                                                                  |
-| `messages`                                   | Messages, WhatsApp templates and emails sent to a contact, now or later        | `send` `sendTemplate` `sendEmail` · `scheduled`: `list` `iterate` `get` `reschedule` `cancel`                                                                                     |
-| `campaigns`                                  | A WhatsApp template sent to an audience                                        | `list` `iterate` `get` `create` `update` `delete` `send` · `audience`: `get` `iterate` `add` `remove` `clear`                                                                     |
-| `whatsapp.templates`                         | WhatsApp message templates                                                     | `list` `get` `analytics` `create` `update` `delete`                                                                                                                               |
-| `tags` · `customFields`                      | Tags of contacts and conversations · fields the workspace adds to its contacts | `list` `create` `update` `delete`                                                                                                                                                 |
-| `posts`                                      | Facebook and Instagram posts and their comment threads                         | `list` `iterate` `get` `update` · `threads`: `list` `iterate` `get` `update` `reply` `privateReply` `sendToAgent` · `comments`: `publish` `moderate`                              |
-| `search`                                     | Search across conversations, by words or by meaning                            | `conversations` `iterate`                                                                                                                                                         |
-| `usage`                                      | Messages, conversations and credits used                                       | `summary` `period` `messages` `conversations` `actors`                                                                                                                            |
-| `workspaces` · `docs`                        | The workspaces the credential can act on · Platica's product documentation     | `list` · `search` `get`                                                                                                                                                           |
+| Property                                     | What it is                                                                     | Methods                                                                                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agents`                                     | Agents, with a draft, numbered versions and a publication                      | `list` `iterate` `get` `create` `update` `delete` `copy` `publish` `rollback`                                                                                                                            |
+| `agents.draft`                               | The version you edit                                                           | `get` `update` `replace` `validate` `restore`                                                                                                                                                            |
+| `agents.versions`                            | Every saved version                                                            | `list` `iterate` `get` `compare`                                                                                                                                                                         |
+| `agents.publication` · `agents.publications` | What customers talk to, and its history                                        | `get` · `list` `iterate`                                                                                                                                                                                 |
+| `agents.subagents`                           | Agents an agent hands work to                                                  | `create` `link` `unlink`                                                                                                                                                                                 |
+| `agents.files`                               | Which library files an agent uses, and when                                    | `list` `iterate` `connect` `setState` `schedule` `disconnect` `job` `waitForJob`                                                                                                                         |
+| `agents.tools`                               | Which tools an agent can call                                                  | `list` `available` `connect` `setState` `disconnect`                                                                                                                                                     |
+| `agents.escalations`                         | Which escalations an agent may escalate with                                   | `list` `connect` `disconnect`                                                                                                                                                                            |
+| `agents.templateSetup`                       | The pending items of an agent installed from a template                        | `get` `update`                                                                                                                                                                                           |
+| `agents.evals`                               | Eval runs of an agent's versions                                               | `compare` · `runs`: `list` `iterate` `estimate` `start` `get` `wait` `trial` `cancel` · `onPublish`: `get` `set`                                                                                         |
+| `agentTemplates`                             | Ready-made agents to install                                                   | `list` `install`                                                                                                                                                                                         |
+| `files`                                      | The workspace's library: documents, web pages and text                         | `list` `iterate` `get` `createText` `createUrl` `createFile` `update` `replace` `reprocess` `suggestMetadata` `delete` `job` `waitForJob`                                                                |
+| `tools`                                      | The workspace's tool catalog                                                   | `list` `get`                                                                                                                                                                                             |
+| `tools.apis`                                 | Custom APIs an agent can call                                                  | `list` `get` `create` `update` `clone` `bindSecret` `test` `enable` `pause` `delete`                                                                                                                     |
+| `tools.mcp`                                  | MCP servers                                                                    | `list` `get` `create` `update` `bindSecret` `test` `startOAuth` `syncTools` `delete`                                                                                                                     |
+| `tools.databases`                            | Read-only PostgreSQL and MySQL databases an agent can query                    | `list` `get` `create` `update` `delete` `enable` `pause` `test` `schema` `query` `iterateQuery`                                                                                                          |
+| `tools.functions`                            | Custom functions: TypeScript run in isolation, given to agents as `fn_<name>`  | `list` `get` `create` `update` `delete` `verify` `test` `publish` `rollback` `enable` `pause` `versions` `run` `runs` `iterateRuns` `usage` `runtime` `bindSecret` `unbindSecret`                        |
+| `secrets`                                    | Credentials bound by id to tools and webhooks; their values are never returned | `list` `iterate` `get` `create` `update` `rotate` `revoke` `delete`                                                                                                                                      |
+| `aiProviders`                                | The workspace's own keys for OpenAI, Google, Anthropic and xAI                 | `list` `connect` `verify` `update` `disconnect`                                                                                                                                                          |
+| `webhooks`                                   | Where Platica sends events                                                     | `events` `list` `get` `create` `update` `bindSecret` `test` `delete`                                                                                                                                     |
+| `evals`                                      | Scenarios and suites shared by the workspace                                   | `profiles`: `list` · `scenarios`: `list` `create` `addVersion` `archive` · `suites`: `list` `create` `update`                                                                                            |
+| `chat`                                       | Your application talking to an agent                                           | `send` `list` `iterate` `get`                                                                                                                                                                            |
+| `channels`                                   | WhatsApp numbers, Facebook pages, Instagram accounts and mailboxes             | `list` `get` `update` `connect` `disconnect` `delete` · `connections`: `list` `iterate` `get` `renewLink` `select` `cancel` `wait`                                                                       |
+| `webchats`                                   | The chat widget for your site, or a page hosted by Platica                     | `list` `get` `create` `update` `publish` `delete`                                                                                                                                                        |
+| `clients`                                    | Contacts                                                                       | `list` `iterate` `get` `create` `update` `block` `unblock` `resetStrikes` `delete` `conversations` `iterateConversations`                                                                                |
+| `conversations`                              | Conversations on every channel: read, search, count and act on them            | `list` `iterate` `get` `search` `iterateSearch` `counts` `update` `pause` `resume` `wait` `finish` `archive` `reopen` `setAgent` `setSpam` `bulk` · `tags`: `set` `update` · `assignees`: `set` `update` |
+| `conversations.messages`                     | The visible history of a conversation                                          | `list` `iterate` `get`                                                                                                                                                                                   |
+| `escalations`                                | When an agent hands a conversation to a person, what it collects, to whom      | `list` `get` `create` `update` `archive`                                                                                                                                                                 |
+| `cases`                                      | Each time a conversation was handed to a person, with its log                  | `list` `iterate` `get` `create` `update` `accept` `close` `addNote` `listEvents`                                                                                                                         |
+| `messages`                                   | Messages, WhatsApp templates and emails sent to a contact, now or later        | `send` `sendTemplate` `sendEmail` · `scheduled`: `list` `iterate` `get` `reschedule` `cancel`                                                                                                            |
+| `campaigns`                                  | A WhatsApp template sent to an audience                                        | `list` `iterate` `get` `create` `update` `delete` `send` · `audience`: `get` `iterate` `add` `remove` `clear`                                                                                            |
+| `whatsapp.templates`                         | WhatsApp message templates                                                     | `list` `get` `analytics` `create` `update` `delete`                                                                                                                                                      |
+| `tags` · `customFields`                      | Tags of contacts and conversations · fields the workspace adds to its contacts | `list` `create` `update` `delete`                                                                                                                                                                        |
+| `posts`                                      | Facebook and Instagram posts and their comment threads                         | `list` `iterate` `get` `update` · `threads`: `list` `iterate` `get` `update` `reply` `privateReply` `sendToAgent` · `comments`: `publish` `moderate`                                                     |
+| `search`                                     | Search across conversations, by words or by meaning                            | `conversations` `iterate`                                                                                                                                                                                |
+| `usage`                                      | Messages, conversations and credits used                                       | `summary` `period` `messages` `conversations` `actors`                                                                                                                                                   |
+| `workspaces` · `docs`                        | The workspaces the credential can act on · Platica's product documentation     | `list` · `search` `get`                                                                                                                                                                                  |
 
 Every method has TSDoc in your editor, and [docs.platica.mx](https://docs.platica.mx) documents each route.
 
@@ -448,6 +450,135 @@ Meta decides. Sending a version Meta would not deliver is `InvalidRequestError` 
 that is not `APPROVED`, `REJECTED` or `PAUSED` is `ConflictError` `TEMPLATE_NOT_EDITABLE`. Reading, creating and
 editing templates need the Conversations or the Campaigns permission; deleting them needs Campaigns.
 
+### Conversations
+
+```ts
+// One page, with the fields you need and the related records resolved once.
+const page = await platic.conversations.list({
+  status: ["active"],
+  operation: ["supervised"],
+  fields: ["contactName", "agentId", "lastActivityAt"],
+  include: ["agents"],
+});
+for (const conversation of page.data) console.log(conversation.id, conversation.contactName);
+
+// One conversation, then its visible history.
+const { data: conversation } = await platic.conversations.get("conv_123", { fields: ["status", "operation", "cases"] });
+for await (const message of platic.conversations.messages.iterate(conversation.id, { sortDirection: "asc" })) {
+  console.log(message.sender?.type, message.content);
+}
+
+// Search by words and by meaning, with filters.
+const results = await platic.conversations.search({
+  query: "refund",
+  semanticQueries: ["the customer wants their money back"],
+  filters: { statuses: ["active", "finished"], from: "2026-11-01", to: "2026-11-30" },
+  fields: ["contactName", "lastActivityAt", "snippet", "score", "sources"],
+});
+for (const hit of results.data) console.log(hit.id, hit.score, hit.snippet);
+console.log(results.meta.search.engines);
+
+// Exact counts, broken down.
+const { data: counts } = await platic.conversations.counts({ groupBy: ["operation", "status"] });
+console.log(counts.total, counts.byOperation?.supervised, counts.byStatus?.active);
+```
+
+Conversations are read through V2 (`/v2/conversations`). Each call acts on one workspace (the client's `workspace`
+option, or the credential's only one) and returns only what the credential can see. A conversation is one thread of
+one contact on one channel; `id` is always the conversation's ID, never a phone number. `fields` replaces the default
+fields (`id` is always returned), `include` resolves `agents`, `channels` or `assignees` once per response in
+`included`, and `meta` says which fields and relations were applied. An unknown field or relation is
+`InvalidRequestError` `INVALID_FIELD` or `INVALID_INCLUDE`, with the accepted values in `error.allowed`.
+
+`status` is the visible state (`initiated`, `active`, `finished`, `archived` or `spam`) and `operation` says who
+answers (`automatic`, `supervised` or `assistance`). `get` does not return the history: `conversations.messages` lists
+it, newest first by default, with only the contact's and the brand's messages (never system events or tool traces),
+each with its `sender`; `include: ["agents", "members"]` resolves who wrote them, and `meta.history` says whether the
+page came from the `current` or the `legacy` history of some older conversations. A conversation out of reach is
+`NotFoundError` `CONVERSATION_NOT_FOUND`.
+
+`search` matches words (`lexical`), meaning (`semantic`) or both (`hybrid`, the default), and fuses the two rankings.
+An empty `query` or `"*"` browses by `filters`, most recent first. Without `filters.from` and `filters.to`, a search
+covers the last 90 days; with only one of them, the other side is open. A date without a time (`YYYY-MM-DD`) is a whole day in UTC. Each result has the same shape as in `list`, plus
+`snippet` (the matching excerpt) by default and, when asked for in `fields`, `score` (higher is better), `sources` (the
+engines that found it) and `scores` (`lexical`, the lexical match relative to the best among the candidates, from 0 to 1, higher is better; and `semanticDistance`, where lower is better). `meta.search` says how
+the search ran: `totalRelation` (`exact`, `lower_bound` or `candidate_window`), the `candidateWindow` and what each
+engine did. Pages stop at `candidateLimit` (250 by default). A `nextPageToken` is valid for the same query and filters
+only (otherwise `InvalidRequestError` `INVALID_CURSOR`) and for 15 minutes: after that the search session expires and
+the API answers `GoneError` `SEARCH_SESSION_EXPIRED`, so start again without `pageToken`. `iterateSearch` follows the
+pages for you. In `hybrid`, a failed engine does not fail the search: `meta.warnings` has a `SEARCH_ENGINE_FAILED`
+entry whose `engine` names it; when the only engine a
+search needs is unavailable the API answers `503 SEARCH_UNAVAILABLE`, which the SDK retries like any other `503`.
+
+`counts` returns exact totals with the same filters as `list`, plus `assigneeId` and `kind`, broken down by
+`groupBy` (`operation` by default, and `status`, `agent` or `channel`), with no default date window. A filter the
+API cannot apply is `InvalidRequestError` `INVALID_FILTER`, for `search` and `counts`. A credential
+without access to conversations gets `PermissionDeniedError` (403) from every V2 call.
+
+### Conversation actions
+
+```ts
+import { PreconditionFailedError } from "platic-sdk";
+
+// Hand the conversation to the team, then back to the agent, which replies now following the instruction.
+await platic.conversations.pause("conv_123");
+await platic.conversations.resume("conv_123", { instruction: "Offer the Monday 10:00 appointment." });
+
+// Or hand it back without writing now: the agent reads the note when the contact writes next.
+await platic.conversations.wait("conv_123", { instruction: "The refund was approved; confirm it if they ask." });
+
+// Tags and assignees: add and remove, or replace the whole list guarded by the version you read.
+await platic.conversations.tags.update("conv_123", { add: ["vip"] });
+const { data, meta } = await platic.conversations.get("conv_123", { fields: ["assigneeIds"] });
+try {
+  await platic.conversations.assignees.set("conv_123", { assigneeIds: [...(data.assigneeIds ?? []), "ana@example.com"] }, { expectedVersion: meta.resourceVersion });
+} catch (error) {
+  if (!(error instanceof PreconditionFailedError)) throw error;
+  console.log("The conversation changed since it was read; read it again and retry");
+}
+
+// Finish it, or archive it, and see what each action did.
+const finished = await platic.conversations.finish("conv_123");
+console.log(finished.data.status, finished.meta.changed, finished.meta.effects);
+
+// One action on many conversations: each one gets its own result.
+const { data: bulk } = await platic.conversations.bulk({ action: "archive", conversationIds: ["conv_1", "conv_2"] });
+for (const result of bulk.results) if (!result.ok) console.log(result.id, result.error.code);
+```
+
+Every action returns the conversation as it is afterwards (`data`, with `fields` and `include` as in `get`) and a
+`meta` that says what happened: `action`, `changed` (`false` when the result already held, so nothing was written and
+no one was notified), `effects` (what else happened, such as the tags `added` and `removed`, the members `notified`, or
+a reply that was `interrupted`) and `resourceVersion`, the conversation's version afterwards.
+
+| Method                               | What it does                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `update`                             | Changes `topic`, and `title` on team chats                                                                       |
+| `tags.set` · `tags.update`           | Replaces the tags, or adds and removes some; every tag must already exist in the workspace                       |
+| `assignees.set` · `assignees.update` | Replaces the assignees (member ID or email) and `assignedToTeam`, or adds and removes some                       |
+| `pause`                              | Hands the conversation to the team (`supervised`) and stops a reply the agent is writing                         |
+| `resume`                             | Hands it back to the agent (`automatic`), which replies to the contact now, following `instruction` when given   |
+| `wait`                               | Hands it back to the agent without writing now; the agent reads `instruction` when the contact writes next       |
+| `finish` · `archive` · `reopen`      | Marks it `finished` (the thread stays open), closes it (`archived`), or makes it `active` again, `supervised`    |
+| `setAgent` · `setSpam`               | Makes another agent the main one; marks or unmarks it as spam (`blockContact` says whether to block the contact) |
+| `bulk`                               | Runs `assignees`, `tags`, `pause`, `finish` or `archive` on up to 100 conversations, with one result per ID      |
+
+Every action is safe to retry. The SDK sends each action as one request, identical on every attempt, and the API
+applies it once: a retry after a network failure, a timeout or `503 ACTION_FAILED` returns the first outcome
+(`meta.replayed: true`), so `resume` never makes the agent reply twice and `bulk` never acts twice on a conversation.
+`503 CONTINUE_FAILED` (the agent took the conversation back but its reply could not be started) is retried the same way,
+and `CONVERSATIONS_RETRYABLE_ERRORS` lists the codes that may succeed when sent again. Two short-lived conflicts are
+also asked again by the SDK, up to `maxRetries` times: `IDEMPOTENCY_IN_PROGRESS` (an earlier attempt of the same call
+is still running) and, for `resume` and `wait`, `AGENT_STOPPING` (a previous reply is still stopping).
+
+`update`, `tags.set` and `assignees.set` take `expectedVersion`: the `meta.resourceVersion` of your last read or action.
+When the conversation changed since then, they throw `PreconditionFailedError` `VERSION_MISMATCH` with
+`currentVersion`, and nothing changes; without it, the last write wins. Other conflicts are `ConflictError`:
+`CASE_OPEN` (archiving with an open case; `caseIds`), `CONVERSATION_ARCHIVED`, `CONVERSATION_SPAM`,
+`STATUS_TRANSITION_NOT_ALLOWED`, `THREAD_CLOSED` (the channel does not reuse an archived thread), `NO_ACTIVE_AGENT`,
+`AGENT_NOT_ACTIVE` and `CONVERSATION_BUSY`. A tag the workspace does not have is `InvalidConfigError` `UNKNOWN_TAG`
+(`unknownTags`), and a member who is not active is `INVALID_ASSIGNEE` (`invalidAssigneeIds`).
+
 ### Email
 
 ```ts
@@ -461,7 +592,7 @@ const started = await platic.messages.sendEmail({
 if (started.conversationId) {
   await platic.messages.sendEmail({ channelId: "em-sales@example.com", conversationId: started.conversationId, text: "Did you get a chance to look?" });
 }
-const threads = await platic.conversations.list({ platform: "email" });
+const threads = await platic.conversations.list({ platform: "email", fields: ["email", "lastActivityAt"] });
 ```
 
 Once a mailbox (a Gmail or Outlook account, or a mailbox on your own domain) is connected in Platica, each email
@@ -504,9 +635,8 @@ if (opened.result === "opened") {
   const closed = await platic.cases.close(opened.case.id, { reason: "resolved", returnToAgent: true });
   console.log(closed.conversation.operationBefore, "→", closed.conversation.operation);
 }
-for await (const conversation of platic.conversations.iterate({ escalationId: billing.id, caseStatus: "open" })) {
-  console.log(conversation.id, conversation.cases.openCount, conversation.cases.topPriority);
-}
+const { data: withCases } = await platic.conversations.get(conversationId, { fields: ["cases"] });
+console.log(withCases.cases?.openCount, withCases.cases?.topPriority);
 ```
 
 An escalation says when an agent hands a conversation to a person, which `fields` it collects, the
@@ -527,8 +657,8 @@ conversation `supervised`. Opening, taking and closing say in `conversation` wha
 and after (the agent paused, a person answers, the agent replies again), `ownersAdded` and, on comments, `post`. The
 API never writes to the customer: with `notifyCustomer` you send the notice. Closing as `discarded` is declining it;
 with `returnToAgent`, when it was the last open one, the agent replies again from the customer's next message.
-`cases.list` filters by `escalationId`, and by `threadId` for a comment thread. Conversations, posts and comment
-threads carry `cases: { open, openCount, openIds, topPriority, oldestOpenAt, releasedAt, untakenCount, attention }`:
+`cases.list` filters by `escalationId` and `conversationId`, and by `threadId` for a comment thread. Conversations (with
+`fields: ["cases"]`), posts and comment threads carry `cases: { open, openCount, openIds, topPriority, oldestOpenAt, releasedAt, untakenCount, attention }`:
 `untakenCount` counts the open ones nobody has taken, and `attention` says whether it shows in the inbox's Assistance
 folder. Webhooks deliver `case.created`, `case.updated`, `case.assigned`, `case.note.created` and `case.closed`
 (`CASE_WEBHOOK_EVENTS`); what the sweep sends on its own has a `source` of `CASE_SWEEP_SOURCES`.
@@ -648,7 +778,9 @@ a client with the same `workspace` option: contacts, conversations, chats, campa
 comment threads, and scheduled messages answer `InvalidRequestError` `INVALID_REQUEST` to one from another workspace. Lists the API does not page (tools, MCP servers,
 webhooks, channels, web chats, templates, tags, custom fields, eval profiles, scenarios and suites) return an array.
 `clients.conversations` and `search.conversations` page the same way, with `iterateConversations` and `search.iterate`;
-the search also returns `total`. `paginate(fetchPage)` turns any token-paged function into an async iterator.
+the search also returns `total`. `conversations.list`, `conversations.messages.list` and `conversations.search` also
+return `pagination` and `meta`, and `included` when asked for, with `iterate`, `messages.iterate` and `iterateSearch`.
+A V2 page can be short, or even empty, and still have a `nextPageToken`: follow the token, not the page's length. `paginate(fetchPage)` turns any token-paged function into an async iterator.
 
 ## Errors
 
@@ -671,18 +803,19 @@ try {
 Every error is a `PlaticError`. An answer of the API is a `PlaticApiError` with `status`, a stable `code`,
 `message`, `details` and `request` (the operation, method, path and attempts), in a class for its status:
 
-| Status        | Class                     | Notes                                                                                        |
-| ------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
-| 400, 413      | `InvalidRequestError`     | `issues` and `fields` name what was refused; `available` lists the workspaces to choose from |
-| 401           | `AuthenticationError`     | Missing, wrong, revoked or expired credential                                                |
-| 403           | `PermissionDeniedError`   |                                                                                              |
-| 404           | `NotFoundError`           | Also for something of another workspace                                                      |
-| 410           | `GoneError`               | A subclass of `NotFoundError`                                                                |
-| 409           | `ConflictError`           | Never retried                                                                                |
-| 422           | `InvalidConfigError`      | A subclass of `InvalidRequestError`                                                          |
-| 429           | `RateLimitError`          | `retryAfterMs`                                                                               |
-| 500           | `InternalServerError`     |                                                                                              |
-| 502, 503, 504 | `ServiceUnavailableError` |                                                                                              |
+| Status        | Class                     | Notes                                                                                            |
+| ------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| 400, 413      | `InvalidRequestError`     | `issues` and `fields` name what was refused; `available` lists the workspaces to choose from     |
+| 401           | `AuthenticationError`     | Missing, wrong, revoked or expired credential                                                    |
+| 403           | `PermissionDeniedError`   |                                                                                                  |
+| 404           | `NotFoundError`           | Also for something of another workspace                                                          |
+| 410           | `GoneError`               | A subclass of `NotFoundError`; also an expired search session (`SEARCH_SESSION_EXPIRED`)         |
+| 409           | `ConflictError`           | Never retried, except the short-lived conflicts of [conversation actions](#conversation-actions) |
+| 412           | `PreconditionFailedError` | `currentVersion`: a conversation action's `expectedVersion` is out of date                       |
+| 422           | `InvalidConfigError`      | A subclass of `InvalidRequestError`                                                              |
+| 429           | `RateLimitError`          | `retryAfterMs`                                                                                   |
+| 500           | `InternalServerError`     |                                                                                                  |
+| 502, 503, 504 | `ServiceUnavailableError` |                                                                                                  |
 
 Without an answer the error is a `PlaticConnectionError` (or `PlaticTimeoutError`, when every attempt timed out): a
 change may have been applied, so read before trying again. Your own signal ends a call with `PlaticAbortError`, and a
@@ -696,9 +829,9 @@ read; `PlaticUploadError` says a large file's bytes did not reach their upload s
 Network failures, timeouts and the answers `408`, `429`, `500`, `502`, `503` and `504` are retried up to `maxRetries`
 times, with exponential backoff and jitter, waiting at least `Retry-After`. Other answers are never retried.
 
-A retried change reaches the API as the same request, so it is not applied twice: a create creates one thing, and a copy
-or a file that the API left half done is finished, not duplicated. Changes that end the same when repeated (changing a
-contact, a conversation, a channel or a web chat, deleting a tag, archiving an escalation, changing, taking or
+A retried change reaches the API as the same request, so it is not applied twice: a create creates one thing, a copy
+or a file that the API left half done is finished, not duplicated, and a conversation action returns its first outcome. Changes that end the same when repeated (changing a
+contact, a channel or a web chat, deleting a tag, archiving an escalation, changing, taking or
 closing a case, changing or disconnecting an AI provider, skipping or completing an agent template's items,
 enabling, pausing, testing or querying a database connection) are repeated as they are.
 

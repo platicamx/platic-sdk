@@ -218,16 +218,104 @@ describe("README: the main blocks run as written", () => {
     expect(sent[2]!.body).toEqual({ channelId: "wb-123", conversationId: "5215512345678", template: { name: "order_update", params: ["1001"] } });
   });
 
+  it("Conversations: lists, reads one with its history, searches and counts", async () => {
+    const { log } = quiet();
+    const meta = { fields: ["id"], include: [], requestId: "r1" };
+    const pagination = { limit: 50, returnedCount: 1, hasMore: false };
+    const search = {
+      mode: "hybrid",
+      totalRelation: "candidate_window",
+      candidateWindow: 250,
+      engines: { lexical: { status: "ok", candidates: 1, found: 1 }, semantic: { status: "ok", candidates: 1 } },
+    };
+    const { sent } = await run(blockUnder("Conversations"), [
+      json(200, { status: "success", data: [{ id: "conv_1", contactName: "Ana" }], nextPageToken: null, pagination, meta, included: { agents: [] } }),
+      json(200, { status: "success", data: { id: "conv_123", status: "active" }, meta }),
+      json(200, { status: "success", data: [{ id: "m1", sender: { type: "contact", id: "c1" }, content: "Hi" }], nextPageToken: null, pagination, meta }),
+      json(200, { status: "success", data: [{ id: "conv_9", score: 0.03, snippet: "a refund" }], nextPageToken: null, pagination, meta: { ...meta, search } }),
+      json(200, { status: "success", data: { total: 7, totalRelation: "exact", byOperation: { supervised: 2 }, byStatus: { active: 5 } }, meta: { requestId: "r2" } }),
+    ]);
+    expect(calls(sent)).toEqual([
+      "GET /v2/conversations",
+      "GET /v2/conversations/conv_123",
+      "GET /v2/conversations/conv_123/messages",
+      "POST /v2/conversations/search",
+      "GET /v2/conversations/counts",
+    ]);
+    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({ status: "active", operation: "supervised", fields: "contactName,agentId,lastActivityAt", include: "agents" });
+    expect(Object.fromEntries(sent[2]!.url.searchParams)).toEqual({ sortDirection: "asc" });
+    expect(sent[3]!.body).toMatchObject({ query: "refund", filters: { statuses: ["active", "finished"] } });
+    expect(Object.fromEntries(sent[4]!.url.searchParams)).toEqual({ groupBy: "operation,status" });
+    expect(log).toHaveBeenCalledWith("conv_9", 0.03, "a refund");
+    expect(log).toHaveBeenCalledWith(7, 2, 5);
+  });
+
+  it("Conversation actions: pauses, resumes, waits, tags, assigns with a version, finishes and archives in bulk", async () => {
+    const { log } = quiet();
+    const meta = (action: string, extra: Record<string, unknown> = {}) => ({
+      fields: ["id"],
+      include: [],
+      requestId: "r1",
+      resourceVersion: "v_2",
+      action,
+      changed: true,
+      effects: {},
+      replayed: false,
+      ...extra,
+    });
+    const acted = (action: string, data: unknown = { id: "conv_123" }, extra: Record<string, unknown> = {}) => json(200, { status: "success", data, meta: meta(action, extra) });
+    const { sent } = await run(blockUnder("Conversation actions"), [
+      acted("pause"),
+      acted("resume"),
+      acted("wait"),
+      acted("tags", undefined, { effects: { added: ["vip"], removed: [] } }),
+      json(200, {
+        status: "success",
+        data: { id: "conv_123", assigneeIds: ["luis@example.com"] },
+        meta: { fields: ["id", "assigneeIds"], include: [], requestId: "r1", resourceVersion: "v_1" },
+      }),
+      fail(412, "VERSION_MISMATCH", "The conversation changed", { currentVersion: "v_3" }),
+      acted("finish", { id: "conv_123", status: "finished" }, { effects: { reusable: true } }),
+      json(200, {
+        status: "success",
+        data: {
+          results: [
+            { id: "conv_1", ok: true, changed: true, effects: {} },
+            { id: "conv_2", ok: false, error: { code: "CASE_OPEN", message: "Open case" } },
+          ],
+        },
+        meta: { requestId: "r2", action: "archive", replayed: false },
+      }),
+    ]);
+    expect(calls(sent)).toEqual([
+      "POST /v2/conversations/conv_123/pause",
+      "POST /v2/conversations/conv_123/resume",
+      "POST /v2/conversations/conv_123/wait",
+      "PATCH /v2/conversations/conv_123/tags",
+      "GET /v2/conversations/conv_123",
+      "PUT /v2/conversations/conv_123/assignees",
+      "POST /v2/conversations/conv_123/finish",
+      "POST /v2/conversations/bulk",
+    ]);
+    expect(sent[1]!.body).toEqual({ instruction: "Offer the Monday 10:00 appointment." });
+    expect(sent[5]!.body).toEqual({ assigneeIds: ["luis@example.com", "ana@example.com"] });
+    expect(sent[5]!.headers["if-resource-version"]).toBe("v_1");
+    expect(sent.filter((r) => r.method !== "GET").every((r) => /^platic-sdk-/.test(r.headers["idempotency-key"] ?? ""))).toBe(true);
+    expect(log).toHaveBeenCalledWith("The conversation changed since it was read; read it again and retry");
+    expect(log).toHaveBeenCalledWith("finished", true, { reusable: true });
+    expect(log).toHaveBeenCalledWith("conv_2", "CASE_OPEN");
+  });
+
   it("Email: starts a thread, replies in it and lists the email conversations", async () => {
     const started = { conversationId: "conv_1", messageId: "m1", clientId: "c1", threadStarted: true, scheduled: false };
     const { sent } = await run(blockUnder("Email"), [
       ok(started, 201),
       ok({ ...started, messageId: "m2", threadStarted: false }),
-      json(200, { workspaces: [{ id: "ws1", name: "Main", conversations: [] }] }),
+      json(200, { status: "success", data: [], nextPageToken: null, pagination: { limit: 25, returnedCount: 0, hasMore: false }, meta: { fields: ["id"], include: [] } }),
     ]);
-    expect(calls(sent)).toEqual(["POST /v1/messages/email", "POST /v1/messages/email", "GET /v1/conversations"]);
+    expect(calls(sent)).toEqual(["POST /v1/messages/email", "POST /v1/messages/email", "GET /v2/conversations"]);
     expect(sent[1]!.body).toEqual({ channelId: "em-sales@example.com", conversationId: "conv_1", text: "Did you get a chance to look?" });
-    expect(sent[2]!.url.searchParams.get("platform")).toBe("email");
+    expect(Object.fromEntries(sent[2]!.url.searchParams)).toEqual({ platform: "email", fields: "email,lastActivityAt" });
   });
 
   it("Webhooks: the receiver accepts a signed delivery and refuses an unsigned or altered one", async () => {
@@ -361,6 +449,7 @@ describe("README and the repository agree", () => {
   });
 
   it("says nothing of ETags, If-Match, idempotency keys or revisions", () => {
-    expect(readme).not.toMatch(/etag|if-match|ifMatch|idempotency|revision|expectedVersion/i);
+    // The SDK sends its own retry key; `expectedVersion` (a conversation action's guard) is the only version a caller passes.
+    expect(readme).not.toMatch(/\betag|if-match|ifMatch|idempotency[ -]?key|revision/i);
   });
 });

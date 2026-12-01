@@ -53,6 +53,7 @@
     "openapi/agents-v1.json",
     "openapi/files-v1.json",
     "openapi/support-v1.json",
+    "openapi/conversations-v2.json",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

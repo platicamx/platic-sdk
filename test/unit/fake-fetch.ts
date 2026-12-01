@@ -25,6 +25,7 @@ const STATUS_TEXT: Record<number, string> = {
   408: "Request Timeout",
   409: "Conflict",
   410: "Gone",
+  412: "Precondition Failed",
   413: "Payload Too Large",
   422: "Unprocessable Entity",
   429: "Too Many Requests",

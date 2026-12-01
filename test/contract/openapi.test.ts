@@ -5,6 +5,11 @@ import { describe, expect, it } from "vitest";
 import {
   AGENTS_API_CONTRACT_VERSION,
   AGENTS_OPENAPI_SHA256,
+  CONVERSATIONS_API_CONTRACT_VERSION,
+  CONVERSATIONS_ERROR_STATUS,
+  CONVERSATIONS_OPENAPI_SHA256,
+  CONVERSATIONS_RETRYABLE_ERRORS,
+  MESSAGING_ERROR_STATUS,
   ERROR_STATUS,
   FILE_ERROR_STATUS,
   FILES_API_CONTRACT_VERSION,
@@ -15,7 +20,7 @@ import {
   SUPPORT_ERROR_STATUS,
   SUPPORT_OPENAPI_SHA256,
 } from "../../src/index.js";
-import { agentOperations, fileOperations, supportOperations, type OperationSpec } from "../../src/generated/operations.js";
+import { agentOperations, conversationOperations, fileOperations, supportOperations, type OperationSpec } from "../../src/generated/operations.js";
 import { handOperations, operations, policyOf, type OperationId } from "../../src/core/operations.js";
 
 const root = new URL("../../", import.meta.url);
@@ -26,6 +31,7 @@ const load = (file: string) => {
 const agents = load("openapi/agents-v1.json");
 const files = load("openapi/files-v1.json");
 const support = load("openapi/support-v1.json");
+const conversations = load("openapi/conversations-v2.json");
 
 /** Every operation of a document, with what the SDK must know of it. */
 function fromSpec(spec: any) {
@@ -64,16 +70,20 @@ describe("the SDK is the public /v1 OpenAPI", () => {
     expect(FILES_API_CONTRACT_VERSION).toBe(files.spec.info.version);
     expect(SUPPORT_OPENAPI_SHA256).toBe(createHash("sha256").update(support.text).digest("hex"));
     expect(SUPPORT_API_CONTRACT_VERSION).toBe(support.spec.info.version);
+    expect(CONVERSATIONS_OPENAPI_SHA256).toBe(createHash("sha256").update(conversations.text).digest("hex"));
+    expect(CONVERSATIONS_API_CONTRACT_VERSION).toBe(conversations.spec.info.version);
     const source = readFileSync(new URL("openapi/SOURCE.md", root), "utf8");
     expect(source).toContain(AGENTS_OPENAPI_SHA256);
     expect(source).toContain(FILES_OPENAPI_SHA256);
     expect(source).toContain(SUPPORT_OPENAPI_SHA256);
+    expect(source).toContain(CONVERSATIONS_OPENAPI_SHA256);
   });
 
   for (const [name, source, generated, count] of [
     ["agents and evals", agents.spec, agentOperations, 37],
     ["files", files.spec, fileOperations, 14],
     ["escalations and cases", support.spec, supportOperations, 16],
+    ["conversations (V2)", conversations.spec, conversationOperations, 20],
   ] as const) {
     it(`has every operation of ${name} with its method, path, query, body and statuses`, () => {
       const ops = fromSpec(source);
@@ -89,7 +99,7 @@ describe("the SDK is the public /v1 OpenAPI", () => {
         expect([op.id, actual.query]).toEqual([op.id, op.query]);
         expect([op.id, actual.bodyRequired, actual.body !== null]).toEqual([op.id, op.bodyRequired, op.hasBody]);
         expect([op.id, actual.statuses]).toEqual([op.id, op.statuses]);
-        expect([op.id, op.headers]).toEqual([op.id, []]);
+        expect([op.id, op.headers]).toEqual([op.id, [...(actual.headers ?? [])]]);
       }
     });
   }
@@ -102,6 +112,45 @@ describe("the SDK is the public /v1 OpenAPI", () => {
     const answers = Object.fromEntries(Object.entries(support.spec.components.schemas).filter(([name]) => !webhookOnly.includes(name)));
     expect(JSON.stringify({ paths: support.spec.paths, answers })).not.toMatch(/"(etag|revision|currentEtag|expectedVersion)"\s*:/);
     expect(JSON.stringify(support.spec.paths)).not.toMatch(/CaseWebhookPayload|CaseRecord|CaseEventRecord/);
+  });
+
+  it("the V2 conversations document takes Idempotency-Key and If-Resource-Version on its actions only", () => {
+    const ops = fromSpec(conversations.spec);
+    for (const op of ops) {
+      if (op.method === "GET" || op.id === "searchConversationsV2") expect([op.id, op.headers]).toEqual([op.id, []]);
+      else expect([op.id, op.headers[0]]).toEqual([op.id, "Idempotency-Key"]);
+    }
+    expect(
+      ops
+        .filter((op) => op.headers.includes("If-Resource-Version"))
+        .map((op) => op.id)
+        .sort(),
+    ).toEqual(["setConversationAssigneesV2", "setConversationTagsV2", "updateConversationV2"]);
+    expect(conversations.text).not.toMatch(/"(ETag|If-Match)"/i);
+  });
+
+  it("knows the HTTP status and retryability of every error code the V2 conversations document names", () => {
+    const named = new Map<string, number>();
+    for (const methods of Object.values(conversations.spec.paths as Record<string, Record<string, any>>)) {
+      for (const op of Object.values(methods)) {
+        for (const [status, response] of Object.entries(op.responses as Record<string, { description: string }>)) {
+          if (!/^[45]\d\d$/.test(status)) continue;
+          for (const [, code] of response.description.matchAll(/`([A-Z][A-Z0-9_]{3,})`/g)) named.set(code!, Number(status));
+        }
+      }
+    }
+    // The codes every route has, and the ones of another table.
+    const shared: Record<string, number> = { INVALID_REQUEST: 400, FORBIDDEN: 403, CONVERSATION_NOT_FOUND: MESSAGING_ERROR_STATUS.CONVERSATION_NOT_FOUND };
+    expect(named.size).toBeGreaterThan(25);
+    for (const [code, status] of named) {
+      const known = (CONVERSATIONS_ERROR_STATUS as Record<string, number>)[code] ?? shared[code];
+      expect([code, known]).toEqual([code, status]);
+    }
+    // Every code of the table is one the document names, with the same status.
+    for (const code of Object.keys(CONVERSATIONS_ERROR_STATUS)) expect([code, named.has(code)]).toEqual([code, true]);
+    const retryable = conversations.spec.components.schemas.Error.properties.details.properties.retryable.description as string;
+    expect([...CONVERSATIONS_RETRYABLE_ERRORS].sort()).toEqual([...retryable.matchAll(/`([A-Z_]+)`/g)].map((m) => m[1]).sort());
+    for (const code of CONVERSATIONS_RETRYABLE_ERRORS) expect([code, CONVERSATIONS_ERROR_STATUS[code]]).toEqual([code, 503]);
   });
 
   it("knows the HTTP status of every error code of both documents", () => {
@@ -245,11 +294,6 @@ describe("the routes without OpenAPI are written by hand", () => {
       "moderateClient PATCH /v1/clients/{identifier}/moderation",
       "deleteClient DELETE /v1/clients/{identifier}",
       "listClientConversations GET /v1/clients/{clientId}/conversations",
-      "listConversations GET /v1/conversations",
-      "getConversation GET /v1/conversations/{conversationId}",
-      "updateConversation PATCH /v1/conversations/{conversationId}",
-      "pauseConversation POST /v1/conversations/{conversationId}/pause",
-      "resumeConversation POST /v1/conversations/{conversationId}/resume",
       "sendMessage POST /v1/messages",
       "sendTemplateMessage POST /v1/messages/template",
       "sendEmail POST /v1/messages/email",
@@ -342,9 +386,11 @@ describe("the routes without OpenAPI are written by hand", () => {
   });
 
   it("none of them is also in a document, and together they are every operation", () => {
-    const documented = new Set([...fromSpec(agents.spec), ...fromSpec(files.spec), ...fromSpec(support.spec)].map((op) => `${op.method} ${op.path}`));
+    const documented = new Set(
+      [...fromSpec(agents.spec), ...fromSpec(files.spec), ...fromSpec(support.spec), ...fromSpec(conversations.spec)].map((op) => `${op.method} ${op.path}`),
+    );
     for (const op of Object.values(handOperations)) expect(documented.has(`${op.method} ${op.path}`)).toBe(false);
-    expect(Object.keys(operations)).toHaveLength(37 + 14 + 16 + 144 + 20);
+    expect(Object.keys(operations)).toHaveLength(37 + 14 + 16 + 20 + 139 + 20);
   });
 });
 
@@ -423,10 +469,18 @@ describe("how each operation is retried", () => {
     );
   });
 
+  it("every V2 conversation action carries a key, the same on every attempt: the API reads it on each one", () => {
+    const actions = (Object.keys(conversationOperations) as OperationId[]).filter((id) => (operations[id] as OperationSpec).headers?.includes("Idempotency-Key"));
+    expect(actions).toHaveLength(14);
+    for (const id of actions) expect([id, policyOf(id)]).toEqual([id, { retry: "key" }]);
+    // The reads, the search and the counts take no key.
+    for (const id of Object.keys(conversationOperations) as OperationId[]) if (!actions.includes(id)) expect([id, policy(id)]).toEqual([id, "idempotent"]);
+  });
+
   it("no change of the routes of routes-v1.json carries a key: none of them reads one", () => {
     // The posts routes go further and answer 400 to an Idempotency-Key that is not a UUID, such as the SDK's.
     const handFromRoutes = Object.keys(handOperations).slice(Object.keys(handOperations).indexOf("listClients")) as OperationId[];
-    expect(handFromRoutes).toHaveLength(63);
+    expect(handFromRoutes).toHaveLength(58);
     for (const id of handFromRoutes) expect([id, policy(id)]).not.toEqual([id, "key"]);
     expect(handFromRoutes.filter((id) => operations[id].method !== "GET" && policy(id) === "idempotent").sort()).toEqual(
       [
@@ -435,10 +489,6 @@ describe("how each operation is retried", () => {
         "updateClient",
         "moderateClient",
         "deleteClient",
-        "updateConversation",
-        // Only the change of mode pauses or wakes the agent: a repeat answers `changed: false`.
-        "pauseConversation",
-        "resumeConversation",
         "rescheduleMessage",
         "cancelScheduledMessage",
         "updateCampaign",
@@ -574,6 +624,7 @@ describe("how each operation is retried", () => {
         "deleteWebchat",
         "sendCampaign",
         "searchConversations",
+        "searchConversationsV2",
         "publishComment",
         "moderateComment",
         "replyToThread",
@@ -598,6 +649,8 @@ describe("how each operation is retried", () => {
     expect(policyOf("installAgentTemplate").minTimeoutMs).toBe(120_000);
     // The API gives the backend's search 120 s.
     expect(policyOf("searchConversations").minTimeoutMs).toBe(130_000);
+    // The V2 conversation search gets the same time, and is retried without a key: it only reads.
+    expect(policyOf("searchConversationsV2")).toEqual({ retry: "idempotent", minTimeoutMs: 130_000 });
     // The API gives Platica 200 s to test an AI provider's key, one short generation per model.
     for (const id of ["connectAiProvider", "verifyAiProvider"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 210_000]);
     // The API waits up to 60 s for the backend (and Meta) on a comment action.

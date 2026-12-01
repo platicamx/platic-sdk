@@ -11,12 +11,12 @@ export const AUDIENCES_LEFT_OUT: Record<string, string> = {
 };
 
 /**
- * Public routes the API added to contacts, conversations and campaigns before the copy of routes-v1.json of
- * 2026-11-25 (searching and tagging contacts, contact notes, tagging a conversation, removing part of a campaign's
+ * Public routes the API added to contacts and campaigns before the copy of routes-v1.json of
+ * 2026-11-25 (searching and tagging contacts, contact notes, removing part of a campaign's
  * audience, a send preview, campaign goals, report, funnel and run export). Their contracts are not written in the SDK
  * yet: call them over HTTP until they are.
  */
-const NOT_COVERED_YET = "Not covered by the SDK yet: newer routes of contacts, conversations and campaigns, without a typed contract here.";
+const NOT_COVERED_YET = "Not covered by the SDK yet: newer routes of contacts and campaigns, without a typed contract here.";
 
 /** Public routes the SDK has no method for, and why. */
 export const PUBLIC_ROUTES_LEFT_OUT: Record<string, string> = {
@@ -28,7 +28,12 @@ export const PUBLIC_ROUTES_LEFT_OUT: Record<string, string> = {
   "POST /v1/clients/tags": NOT_COVERED_YET,
   "GET /v1/clients/{identifier}/notes": NOT_COVERED_YET,
   "POST /v1/clients/{identifier}/notes": NOT_COVERED_YET,
-  "POST /v1/conversations/{conversationId}/tags": NOT_COVERED_YET,
+  "POST /v1/conversations/{conversationId}/tags": "Superseded by PUT and PATCH /v2/conversations/{conversationId}/tags (conversations.tags.set and update); the API keeps the V1 route for older clients.",
+  "PATCH /v1/conversations/{conversationId}": "Superseded by the V2 actions (conversations.update, assignees, finish, archive, reopen and setSpam); the API keeps the V1 route for older clients.",
+  "POST /v1/conversations/{conversationId}/pause": "Superseded by POST /v2/conversations/{conversationId}/pause (conversations.pause); the API keeps the V1 route for older clients.",
+  "POST /v1/conversations/{conversationId}/resume": "Superseded by POST /v2/conversations/{conversationId}/resume and /wait (conversations.resume and wait); the API keeps the V1 route for older clients.",
+  "GET /v1/conversations": "Superseded by GET /v2/conversations (conversations.list and iterate, openapi/conversations-v2.json); the API keeps the V1 read for older clients.",
+  "GET /v1/conversations/{conversationId}": "Superseded by GET /v2/conversations/{conversationId} and its /messages (conversations.get and conversations.messages); the API keeps the V1 read for older clients.",
   "POST /v1/campaigns/{campaignId}/audience/remove": NOT_COVERED_YET,
   "POST /v1/campaigns/{campaignId}/send/preview": NOT_COVERED_YET,
   "GET /v1/campaigns/{campaignId}/goals": NOT_COVERED_YET,

@@ -5,6 +5,8 @@ export {
   AuthenticationError,
   ChannelConnectionTimeoutError,
   ConflictError,
+  CONVERSATIONS_ERROR_STATUS,
+  CONVERSATIONS_RETRYABLE_ERRORS,
   ERROR_STATUS,
   EvalRunTimeoutError,
   FILE_ERROR_STATUS,
@@ -23,11 +25,12 @@ export {
   PlaticTimeoutError,
   PlaticUploadError,
   PlaticUsageError,
+  PreconditionFailedError,
   RateLimitError,
   ServiceUnavailableError,
   SUPPORT_ERROR_STATUS,
 } from "./core/errors.js";
-export type { ApiErrorCode, ApiErrorDetails, ApiErrorIssue, MessagingErrorCode, RequestInfo, SupportApiErrorCode } from "./core/errors.js";
+export type { ApiErrorCode, ApiErrorDetails, ApiErrorIssue, ConversationsErrorCode, MessagingErrorCode, RequestInfo, SupportApiErrorCode } from "./core/errors.js";
 export { paginate } from "./core/pagination.js";
 export type { ListParams, Page } from "./core/pagination.js";
 
@@ -133,8 +136,7 @@ export { WEBCHAT_MODES } from "./core/webchats-contract.js";
 export type * from "./core/webchats-contract.js";
 export { Clients } from "./resources/clients.js";
 export type * from "./core/clients-contract.js";
-export { Conversations } from "./resources/conversations.js";
-export type { ConversationLookup } from "./resources/conversations.js";
+export { ConversationAssignees, ConversationMessages, Conversations, ConversationTags } from "./resources/conversations.js";
 export type * from "./core/conversations-contract.js";
 export { AgentEscalations, Escalations } from "./resources/escalations.js";
 export type { ListEscalationsParams } from "./resources/escalations.js";
@@ -162,6 +164,8 @@ export type * from "./core/workspaces-contract.js";
 export {
   AGENTS_API_CONTRACT_VERSION,
   AGENTS_OPENAPI_SHA256,
+  CONVERSATIONS_API_CONTRACT_VERSION,
+  CONVERSATIONS_OPENAPI_SHA256,
   FILES_API_CONTRACT_VERSION,
   FILES_OPENAPI_SHA256,
   SUPPORT_API_CONTRACT_VERSION,
@@ -169,4 +173,5 @@ export {
 } from "./generated/operations.js";
 export type * from "./generated/types.js";
 export type * from "./generated/files.js";
+export type * from "./generated/conversations.js";
 export { SDK_VERSION } from "./version.js";

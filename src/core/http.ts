@@ -1,6 +1,7 @@
 import { SDK_VERSION } from "../version.js";
 import { apiError, PlaticAbortError, PlaticApiError, PlaticConnectionError, PlaticTimeoutError, PlaticUsageError, type RequestInfo } from "./errors.js";
 import { BARE, operations, policyOf, secretValuesOf, type OperationId, type OperationTypes } from "./operations.js";
+import type { OperationSpec } from "../generated/operations.js";
 import type { Page } from "./pagination.js";
 import { redactCause, redactDeep, secretList } from "./redact.js";
 
@@ -61,6 +62,8 @@ export interface CallArgs<Op extends OperationId = OperationId> {
   body?: OperationTypes[Op]["body"];
   /** The retry key of a logical call that sends the same change more than once (an upload session reopened). */
   key?: string;
+  /** Sent as `If-Resource-Version`, only to the operations that take it. */
+  expectedVersion?: string;
 }
 
 /** A 2xx answer: `data` of the envelope (or the whole body of an answer without one; null for 204). */
@@ -82,6 +85,8 @@ const KEY_PREFIX = "platic-sdk";
 const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** What an HTTP header can carry of a token: visible ASCII, no spaces. */
 const TOKEN = /^[\x21-\x7e]+$/;
+/** A resource version, as `meta.resourceVersion` returns it. */
+const RESOURCE_VERSION = /^[A-Za-z0-9_-]{1,64}$/;
 
 class AttemptTimeout extends Error {}
 
@@ -155,7 +160,7 @@ export class Transport {
   }
 
   async call<Op extends OperationId>(operationId: Op, args: CallArgs<Op> = {}, options: CallOptions = {}): Promise<CallResult<Op>> {
-    const spec = operations[operationId];
+    const spec: OperationSpec = operations[operationId];
     if (!spec) throw new PlaticUsageError(`Unknown operation ${String(operationId)}`);
     const policy = policyOf(operationId);
 
@@ -187,6 +192,13 @@ export class Transport {
     };
     // The same key on every attempt of a change, so a retry after a lost answer is applied once.
     if (policy.retry === "key") headers["idempotency-key"] = args.key ?? this.newKey();
+    if (args.expectedVersion !== undefined) {
+      if (!spec.headers?.includes("If-Resource-Version")) throw new PlaticUsageError(`${operationId} takes no expectedVersion`);
+      if (typeof args.expectedVersion !== "string" || !RESOURCE_VERSION.test(args.expectedVersion)) {
+        throw new PlaticUsageError(`${operationId}: expectedVersion must be the meta.resourceVersion of a previous answer`);
+      }
+      headers["if-resource-version"] = args.expectedVersion;
+    }
 
     let body: string | undefined;
     if (spec.body) {

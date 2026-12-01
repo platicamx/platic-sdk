@@ -110,8 +110,7 @@ export type SupportApiErrorCode = SupportErrorCode | "INVALID_ESCALATION" | "SUP
  * included), as the API answers it in `details.code`. Those routes also answer the codes every route has
  * (`INVALID_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `INSUFFICIENT_SCOPE`, `WORKSPACE_NOT_FOUND`, `UPSTREAM_ERROR`,
  * `INTERNAL_ERROR`…), and codes that come with another status in some routes (`TAG_NOT_FOUND`: 400 for contacts, 422
- * for conversations; pausing and resuming pass through the codes of Platica's app, such as `AGENT_STOPPING`). The email
- * send also answers 4xx from the messaging service with their own status.
+ * for conversations). The email send also answers 4xx from the messaging service with their own status.
  */
 export const MESSAGING_ERROR_STATUS: Readonly<Record<MessagingErrorCode, number>> = {
   CLIENT_NOT_FOUND: 404,
@@ -182,6 +181,92 @@ export type MessagingErrorCode =
   | "AMBIGUOUS_CHANNEL";
 
 /**
+ * HTTP status of each error code specific to V2 conversations (`/v2/conversations`): reading, searching, counting and
+ * the actions. Those routes also answer the codes every route has (`INVALID_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`…)
+ * and `CONVERSATION_NOT_FOUND` (see `MESSAGING_ERROR_STATUS`).
+ */
+export const CONVERSATIONS_ERROR_STATUS: Readonly<Record<ConversationsErrorCode, number>> = {
+  // A field or relation outside the catalog: `details.allowed` lists the valid ones.
+  INVALID_FIELD: 400,
+  INVALID_INCLUDE: 400,
+  // A filter the API cannot apply (search and counts).
+  INVALID_FILTER: 400,
+  // A `pageToken` from another query, other filters, another order or another credential.
+  INVALID_CURSOR: 400,
+  MESSAGE_NOT_FOUND: 404,
+  // The ID is a comment post, not a conversation: read it at `details.href` (`platic.posts`).
+  NOT_A_CONVERSATION: 404,
+  // The 15-minute search session ended: search again without `pageToken`.
+  SEARCH_SESSION_EXPIRED: 410,
+  // Search or counting is temporarily unavailable (`details.retryable: true`; `details.engine` names the engine when the
+  // search needed only one). Retried automatically, like any other 503.
+  SEARCH_UNAVAILABLE: 503,
+  // Actions. `expectedVersion` is not the conversation's current version (`details.currentVersion`): nothing changed.
+  VERSION_MISMATCH: 412,
+  // The same action was sent before with a different body, or its first attempt is still running.
+  IDEMPOTENCY_KEY_REUSED: 409,
+  IDEMPOTENCY_IN_PROGRESS: 409,
+  // The conversation's status or state does not allow the action.
+  CASE_OPEN: 409,
+  CONVERSATION_ARCHIVED: 409,
+  CONVERSATION_SPAM: 409,
+  CONVERSATION_BUSY: 409,
+  CONVERSATION_CHANGED: 409,
+  STATUS_TRANSITION_NOT_ALLOWED: 409,
+  THREAD_CLOSED: 409,
+  AGENT_NOT_ACTIVE: 409,
+  NO_ACTIVE_AGENT: 409,
+  AGENT_STOPPING: 409,
+  ASSISTANT_CONTINUATION_INVALID: 409,
+  // Tags and assignees the workspace does not have, or more than a conversation takes.
+  UNKNOWN_TAG: 422,
+  TOO_MANY_TAGS: 422,
+  INVALID_ASSIGNEE: 422,
+  TOO_MANY_ASSIGNEES: 422,
+  // The outcome could not be confirmed, or the agent's reply could not be started (`details.retryable: true`). Retried
+  // automatically, with the same request, like any other 503.
+  CONTINUE_FAILED: 503,
+  ACTION_FAILED: 503,
+};
+
+/** Every stable error code specific to V2 conversations. */
+export type ConversationsErrorCode =
+  | "INVALID_FIELD"
+  | "INVALID_INCLUDE"
+  | "INVALID_FILTER"
+  | "INVALID_CURSOR"
+  | "MESSAGE_NOT_FOUND"
+  | "NOT_A_CONVERSATION"
+  | "SEARCH_SESSION_EXPIRED"
+  | "SEARCH_UNAVAILABLE"
+  | "VERSION_MISMATCH"
+  | "IDEMPOTENCY_KEY_REUSED"
+  | "IDEMPOTENCY_IN_PROGRESS"
+  | "CASE_OPEN"
+  | "CONVERSATION_ARCHIVED"
+  | "CONVERSATION_SPAM"
+  | "CONVERSATION_BUSY"
+  | "CONVERSATION_CHANGED"
+  | "STATUS_TRANSITION_NOT_ALLOWED"
+  | "THREAD_CLOSED"
+  | "AGENT_NOT_ACTIVE"
+  | "NO_ACTIVE_AGENT"
+  | "AGENT_STOPPING"
+  | "ASSISTANT_CONTINUATION_INVALID"
+  | "UNKNOWN_TAG"
+  | "TOO_MANY_TAGS"
+  | "INVALID_ASSIGNEE"
+  | "TOO_MANY_ASSIGNEES"
+  | "CONTINUE_FAILED"
+  | "ACTION_FAILED";
+
+/**
+ * The V2 conversation codes whose request may succeed if it is sent again (`details.retryable: true`). The SDK
+ * retries them up to `maxRetries` times, and an action keeps the same request on every attempt, so it is applied once.
+ */
+export const CONVERSATIONS_RETRYABLE_ERRORS: ReadonlySet<ConversationsErrorCode> = new Set<ConversationsErrorCode>(["SEARCH_UNAVAILABLE", "CONTINUE_FAILED", "ACTION_FAILED"]);
+
+/**
  * Stable code of an error: one of the agents, evals, files, escalations and cases codes, one of the other routes (such
  * as `TOOL_NOT_FOUND`, `TAG_NOT_FOUND`, `CUSTOM_FIELD_NOT_FOUND`, `CUSTOM_FIELD_ALREADY_EXISTS`,
  * `CUSTOM_FIELD_LIMIT_REACHED`, `WEBHOOK_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `INSUFFICIENT_SCOPE`, `USE_WEBCHATS`,
@@ -189,7 +274,7 @@ export type MessagingErrorCode =
  * derived from the status when the answer names none, or `UNEXPECTED_RESPONSE` when the answer is not the API's or does
  * not carry what the call returns.
  */
-export type ApiErrorCode = ErrorCode | FileErrorCode | SupportApiErrorCode | MessagingErrorCode | "UNEXPECTED_RESPONSE" | (string & {});
+export type ApiErrorCode = ErrorCode | FileErrorCode | SupportApiErrorCode | MessagingErrorCode | ConversationsErrorCode | "UNEXPECTED_RESPONSE" | (string & {});
 
 /**
  * One validation problem: where (`path`, relative to the body or the section; empty for the whole body) and what.
@@ -281,11 +366,28 @@ export interface ApiErrorDetails {
   clientIds?: string[];
   /** `TAG_NOT_FOUND` (contacts, conversations): the tags that do not exist in the workspace. */
   invalidTags?: string[];
-  /** `TAG_NOT_FOUND` of a conversation: the workspace's tags. */
+  /** `TAG_NOT_FOUND` and V2 `UNKNOWN_TAG` of a conversation: the workspace's tags. */
   availableTags?: string[];
   /** `AMBIGUOUS_CHANNEL`: the workspaces where the channel exists (send `workspace`); `CHANNEL_NOT_FOUND`, `CHANNEL_UNAVAILABLE`, `EMAIL_CHANNEL_UNAVAILABLE`: the channel. */
   workspaces?: string[];
   channelId?: string;
+  /** V2 conversations, `INVALID_FIELD` and `INVALID_INCLUDE`: the fields or relations that are accepted. */
+  allowed?: string[];
+  /** V2 conversations, `NOT_A_CONVERSATION`: the ID is a comment post; read it at `href` (`platic.posts`). */
+  postId?: string;
+  href?: string;
+  /** V2 conversations, `SEARCH_UNAVAILABLE`, `CONTINUE_FAILED` and `ACTION_FAILED`: `true`, the request may be sent again. */
+  retryable?: boolean;
+  /** V2 conversations, `VERSION_MISMATCH`: the conversation's current version. */
+  currentVersion?: string | null;
+  /** V2 conversations, `CASE_OPEN`: the open cases that keep the conversation from being archived. */
+  caseIds?: string[];
+  /** V2 conversations, `INVALID_ASSIGNEE`: the IDs or emails that are not active members of the workspace. */
+  invalidAssigneeIds?: string[];
+  /** V2 conversations, `UNKNOWN_TAG`: the tags that do not exist in the workspace (`availableTags` lists the ones that do). */
+  unknownTags?: string[];
+  /** V2 conversations, `SEARCH_UNAVAILABLE`: the engine that was unavailable (`lexical` or `semantic`), when the search needed only one. */
+  engine?: string;
   /** `SCHEDULE_NOT_RESCHEDULABLE` and `SCHEDULE_NOT_CANCELLABLE` use `status`: the scheduled message's current status (`sent`, `processing`…). */
   [key: string]: unknown;
 }
@@ -378,7 +480,9 @@ export class PlaticApiError extends PlaticError {
  * contacts: `clients.get` and `clients.delete` too). `INVALID_SCHEDULE` is a `delay` out of range or a `scheduleTime`
  * that is invalid, past or over 30 days ahead (`issues` names `delay` or `scheduleTime`), and `INVALID_PHONE_NUMBER` a
  * phone number the API cannot use.
- * Custom fields also answer `CUSTOM_FIELD_LIMIT_REACHED` (`details.limit`, 25 active fields).
+ * Custom fields also answer `CUSTOM_FIELD_LIMIT_REACHED` (`details.limit`, 25 active fields). V2 conversations answer
+ * `INVALID_FIELD` and `INVALID_INCLUDE` (`allowed` lists the valid values), `INVALID_FILTER` and `INVALID_CURSOR` (a
+ * `pageToken` that belongs to another query, other filters or another credential).
  */
 export class InvalidRequestError extends PlaticApiError {
   override name = "InvalidRequestError";
@@ -392,6 +496,10 @@ export class InvalidRequestError extends PlaticApiError {
   /** Files: the fields that were refused. */
   get fields(): string[] {
     return this.details.fields ?? [];
+  }
+  /** V2 conversations, `INVALID_FIELD` and `INVALID_INCLUDE`: the accepted fields or relations. Empty otherwise. */
+  get allowed(): string[] {
+    return this.details.allowed ?? [];
   }
 }
 /** 401 `UNAUTHENTICATED`: missing, wrong, revoked or expired credential. */
@@ -413,13 +521,17 @@ export class PermissionDeniedError extends PlaticApiError {
 /**
  * 404: `AGENT_NOT_FOUND`, `VERSION_NOT_FOUND`, `TOOL_NOT_FOUND`, `CHANNEL_NOT_FOUND`, `CONNECTION_NOT_FOUND`,
  * `TAG_NOT_FOUND`, `CUSTOM_FIELD_NOT_FOUND`, `WEBHOOK_NOT_FOUND`, `WORKSPACE_NOT_FOUND`, `CLIENT_NOT_FOUND`,
- * `CONVERSATION_NOT_FOUND`, `SCHEDULED_MESSAGE_NOT_FOUND`, `EMAIL_CONVERSATION_NOT_FOUND`…, also for something of
- * another workspace.
+ * `CONVERSATION_NOT_FOUND`, `MESSAGE_NOT_FOUND`, `SCHEDULED_MESSAGE_NOT_FOUND`, `EMAIL_CONVERSATION_NOT_FOUND`…, also
+ * for something of another workspace. V2 conversations also answer `NOT_A_CONVERSATION` (`postId`, `href`) for the ID of
+ * a comment post.
  */
 export class NotFoundError extends PlaticApiError {
   override name = "NotFoundError";
 }
-/** 410, files: `FILE_DELETED` (the file was deleted), `JOB_GONE`, `DOWNLOAD_GONE`. */
+/**
+ * 410, files: `FILE_DELETED` (the file was deleted), `JOB_GONE`, `DOWNLOAD_GONE`. V2 conversation search:
+ * `SEARCH_SESSION_EXPIRED` (more than 15 minutes since the first page; search again without `pageToken`).
+ */
 export class GoneError extends NotFoundError {
   override name = "GoneError";
 }
@@ -438,14 +550,17 @@ export class GoneError extends NotFoundError {
  * `ESCALATION_ARCHIVED` and `IDEMPOTENCY_KEY_REUSED`, in templates `LEGACY_PROVIDER`, `TEMPLATE_NOT_EDITABLE`
  * (`details.status`) and the WhatsApp account errors (`WHATSAPP_TOKEN_INVALID`, `WHATSAPP_PERMISSION_DENIED`,
  * `WHATSAPP_ACCOUNT_RESTRICTED`), and in agent templates `AGENT_TEMPLATE_UNAVAILABLE`,
- * `AGENT_TEMPLATE_SETUP_INCOMPLETE` and `AGENT_TEMPLATE_SETUP_CLOSED` (`details.status`), and in conversations
- * `NOT_A_CONVERSATION` (a comment thread), `CASE_OPEN`, `NO_ACTIVE_AGENT`, `CONVERSATION_CLOSED`, `AGENT_STOPPING`,
- * `CONVERSATION_BUSY` (the agent is answering while the conversation is being expired) and `INVALID_STATUS_TRANSITION`,
- * in contacts and messages `MULTIPLE_CONTACTS_MATCH` (`details.clientIds`), `CONTACT_BLOCKED`, `CONTACT_INVALID`,
+ * `AGENT_TEMPLATE_SETUP_INCOMPLETE` and `AGENT_TEMPLATE_SETUP_CLOSED` (`details.status`), in contacts and messages `MULTIPLE_CONTACTS_MATCH` (`details.clientIds`), `CONTACT_BLOCKED`, `CONTACT_INVALID`,
  * `MULTIPLE_CONVERSATIONS_MATCH`, `CHANNEL_MISMATCH`, `AMBIGUOUS_CHANNEL`, the scheduled message ones
  * (`SCHEDULE_NOT_RESCHEDULABLE` and `SCHEDULE_NOT_CANCELLABLE` with `details.status`, `LEGACY_SCHEDULE_NOT_RESCHEDULABLE`,
  * `SCHEDULE_VERSION_CONFLICT`, `LEGACY_TASK_ALREADY_DISPATCHED`) and the email ones (`EMAIL_CHANNEL_UNAVAILABLE`,
- * `AGENT_UNAVAILABLE`, `CONTACT_UNAVAILABLE`, `EMAIL_RECIPIENT_SUPPRESSED`). Never retried by the SDK, except `AGENT_STOPPING` by `conversations.resume`.
+ * `AGENT_UNAVAILABLE`, `CONTACT_UNAVAILABLE`, `EMAIL_RECIPIENT_SUPPRESSED`). The V2 conversation actions answer
+ * `CASE_OPEN` (`caseIds`), `CONVERSATION_ARCHIVED`, `CONVERSATION_SPAM`, `CONVERSATION_BUSY`, `CONVERSATION_CHANGED`,
+ * `STATUS_TRANSITION_NOT_ALLOWED`, `THREAD_CLOSED`, `AGENT_NOT_ACTIVE`, `NO_ACTIVE_AGENT`, `AGENT_STOPPING`,
+ * `ASSISTANT_CONTINUATION_INVALID`, `IDEMPOTENCY_KEY_REUSED` and `IDEMPOTENCY_IN_PROGRESS`. Never retried by the SDK,
+ * except two short-lived conflicts of the V2 conversation actions, asked again with the same request up to
+ * `maxRetries` times: `IDEMPOTENCY_IN_PROGRESS` (an earlier attempt of the same call is still running) on every action,
+ * and `AGENT_STOPPING` (a previous reply is still stopping) on `conversations.resume` and `conversations.wait`.
  */
 export class ConflictError extends PlaticApiError {
   override name = "ConflictError";
@@ -473,6 +588,22 @@ export class ConflictError extends PlaticApiError {
   get caseId(): string | null {
     return this.details.caseId ?? null;
   }
+  /** For `CASE_OPEN` of a V2 conversation action: the open cases. Empty for other conflicts. */
+  get caseIds(): string[] {
+    return this.details.caseIds ?? [];
+  }
+}
+/**
+ * 412 `VERSION_MISMATCH`: a V2 conversation action was sent with an `expectedVersion` that is no longer the
+ * conversation's version. Nothing changed: read the conversation again, decide again and repeat with its new
+ * `meta.resourceVersion`. Never retried by the SDK.
+ */
+export class PreconditionFailedError extends PlaticApiError {
+  override name = "PreconditionFailedError";
+  /** The conversation's current version, when the API returned it. */
+  get currentVersion(): string | null {
+    return this.details.currentVersion ?? null;
+  }
 }
 /**
  * 422: `INVALID_CONFIG` or `INVALID_SUBAGENT_LINK` (the config does not validate; `issues` lists each problem), and
@@ -480,7 +611,9 @@ export class ConflictError extends PlaticApiError {
  * `INVALID_CONTENT_TYPE`), and `INVALID_ESCALATION` (connecting an escalation that does not exist or is archived;
  * `escalations`), and in messages `SERVICE_WINDOW_CLOSED` (the contact's 24-hour window is closed: send a template),
  * `CONVERSATION_PHONE_MISSING`, `UNSUPPORTED_MESSAGE_TYPE`, `EMAIL_REJECTED` and `POST_CONVERSATION`, and
- * `TAG_NOT_FOUND` of a conversation (`invalidTags`, `availableTags`). Saving an agent's config (creating an agent or a subagent, changing, replacing or
+ * `TAG_NOT_FOUND` of a conversation (`invalidTags`, `availableTags`), and in V2 conversation actions `UNKNOWN_TAG`
+ * (`unknownTags`, `availableTags`), `TOO_MANY_TAGS`, `INVALID_ASSIGNEE` (`invalidAssigneeIds`) and
+ * `TOO_MANY_ASSIGNEES`. Saving an agent's config (creating an agent or a subagent, changing, replacing or
  * restoring the draft) may also answer `UNSUPPORTED_REASONING_EFFORT` (the effort suffix of `model` or of a
  * `fallbackModels` entry is one that model does not accept: `details.model`, `details.effort` and
  * `supportedEfforts`) and `MODEL_FALLBACKS_REQUIRE_OWN_KEY` (adding a fallback the agent did not have, in
@@ -497,6 +630,14 @@ export class InvalidConfigError extends InvalidRequestError {
   get supportedEfforts(): ReasoningEffort[] {
     return this.details.supportedEfforts ?? [];
   }
+  /** For `UNKNOWN_TAG` of a V2 conversation action: the tags that do not exist in the workspace. Empty for other errors. */
+  get unknownTags(): string[] {
+    return this.details.unknownTags ?? [];
+  }
+  /** For `INVALID_ASSIGNEE` of a V2 conversation action: the IDs or emails that are not active members. Empty for other errors. */
+  get invalidAssigneeIds(): string[] {
+    return this.details.invalidAssigneeIds ?? [];
+  }
 }
 /** 429 `RATE_LIMITED`; in files also `QUOTA_EXCEEDED` and `STORAGE_LIMIT_EXCEEDED`, in AI providers `VERIFICATION_RATE_LIMITED`. */
 export class RateLimitError extends PlaticApiError {
@@ -506,7 +647,12 @@ export class RateLimitError extends PlaticApiError {
 export class InternalServerError extends PlaticApiError {
   override name = "InternalServerError";
 }
-/** 502, 503 or 504, `TEMPORARILY_UNAVAILABLE`, `KNOWLEDGE_ENGINE_UNAVAILABLE` and `SUPPORT_SERVICE_UNAVAILABLE` included. */
+/**
+ * 502, 503 or 504, `TEMPORARILY_UNAVAILABLE`, `KNOWLEDGE_ENGINE_UNAVAILABLE`, `SUPPORT_SERVICE_UNAVAILABLE`,
+ * `SEARCH_UNAVAILABLE`, `CONTINUE_FAILED` and `ACTION_FAILED` included. Calls that may be repeated are retried before
+ * this is thrown (see `maxRetries`). After a V2 conversation action ends in `ACTION_FAILED` or `CONTINUE_FAILED`, calling
+ * the same method again is safe: an action whose result already holds changes nothing (`meta.changed: false`).
+ */
 export class ServiceUnavailableError extends PlaticApiError {
   override name = "ServiceUnavailableError";
 }
@@ -585,6 +731,7 @@ const BY_STATUS: Readonly<Record<number, typeof PlaticApiError>> = {
   404: NotFoundError,
   409: ConflictError,
   410: GoneError,
+  412: PreconditionFailedError,
   413: InvalidRequestError,
   422: InvalidConfigError,
   429: RateLimitError,
@@ -603,6 +750,7 @@ const CODE_OF_STATUS: Readonly<Record<number, string>> = {
   404: "NOT_FOUND",
   409: "CONFLICT",
   410: "GONE",
+  412: "VERSION_MISMATCH",
   413: "SIZE_LIMIT_EXCEEDED",
   422: "INVALID_REQUEST",
   429: "RATE_LIMITED",

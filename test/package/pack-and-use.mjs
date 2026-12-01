@@ -40,6 +40,7 @@ for (const needed of [
   "openapi/agents-v1.json",
   "openapi/files-v1.json",
   "openapi/support-v1.json",
+  "openapi/conversations-v2.json",
   "dist/esm/index.js",
   "dist/esm/index.d.ts",
   "dist/cjs/index.js",

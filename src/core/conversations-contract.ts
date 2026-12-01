@@ -1,18 +1,36 @@
-import type { ConversationEmail, EmailBlock } from "./email-contract.js";
+import type { ConversationEmail } from "./email-contract.js";
 import type { ConversationCases } from "./support-contract.js";
+import type { Page } from "./pagination.js";
+import type {
+  ActionMeta,
+  BulkConversationActionRequest,
+  BulkConversationActionResponse,
+  BulkConversationActionResult,
+  Conversation,
+  ConversationCounts,
+  ConversationCountsMeta,
+  ConversationIncluded,
+  ConversationMessage,
+  ConversationSearchHit,
+  ConversationSearchMeta,
+  ConversationSearchRequest,
+  ConversationsMeta,
+  ConversationsPagination,
+  MessageIncluded,
+} from "../generated/conversations.js";
 
 /*
- * Types of `/v1/conversations` and of the conversations of `/v1/clients/{clientId}/conversations`, written by hand
- * from the API's route handlers: the routes have no OpenAPI yet. The reads answer grouped by workspace and without
- * the envelope; `platic.conversations` joins the groups. Fields the API adds later reach you at runtime even when
- * they are not typed here.
+ * Conversations. Reading, searching, counting and the actions use V2 (`/v2/conversations`). Their answer types, the
+ * search request and the action bodies are generated from the V2 OpenAPI document (src/generated/conversations.ts);
+ * the query parameters and the SDK's page and result types are declared below. The conversations of
+ * `/v1/clients/{clientId}/conversations` still use V1, and their types are declared here as well.
  */
 
 /**
- * The platform a conversation is on. `facebook` is Messenger, `platic` an API or internal chat. Values written by
- * older versions of Platica pass through.
+ * The platform a conversation is on. `facebook` is Messenger, and `platica` a chat started through the API or in
+ * Platica. Values written by older versions of Platica pass through.
  */
-export type ConversationPlatform = "whatsapp" | "facebook" | "instagram" | "email" | "livechat" | "webchat" | "telegram" | "platic" | (string & {});
+export type ConversationPlatform = "whatsapp" | "facebook" | "instagram" | "email" | "livechat" | "webchat" | "telegram" | "platica" | (string & {});
 
 /** `chat` (a messaging conversation) or `post` (the comments of a post; see `platic.posts`). */
 export type ConversationKind = "chat" | "post";
@@ -30,62 +48,6 @@ export interface ConversationModeration {
   lastSeverity: string | null;
   lastCategories: string[];
   lastMatchedTerms: string[];
-}
-
-/** Guardrail verdict on one message. */
-export interface ConversationMessageModeration {
-  flagged: boolean;
-  source: string | null;
-  action: string | null;
-  severity: string | null;
-  categories: string[];
-  matchedTerms: string[];
-  lastUpdate: string | null;
-}
-
-/** A tool the agent called in a message. */
-export interface ConversationToolCall {
-  id: string | null;
-  name: string | null;
-  arguments: unknown;
-}
-
-/** What a tool returned to the agent. */
-export interface ConversationToolResult {
-  id: string | null;
-  name: string | null;
-  output: unknown;
-  isError: boolean;
-}
-
-/** A message of a conversation's history. */
-export interface ConversationMessage {
-  id: string | null;
-  /**
-   * `user` (the contact), `assistant` (the agent or a person of the team), `tool` (tool calls and their results) or
-   * `event` (a system event). Other values written by older versions of Platica pass through.
-   */
-  role: "user" | "assistant" | "tool" | "event" | (string & {}) | null;
-  /**
-   * The visible text (the model's reasoning is left out), the platform's object, or null for a turn of tools only. On
-   * an email, the plain text; the rest is in `email`.
-   */
-  content: unknown;
-  /** Subject, addresses, headers, text, HTML and files of an email; null on any other message. */
-  email: EmailBlock | null;
-  contentType: string | null;
-  /** `incoming` or `outgoing`; null when it does not apply. Other values pass through. */
-  direction: "incoming" | "outgoing" | (string & {}) | null;
-  status: string | null;
-  creationDate: string | null;
-  lastUpdate: string | null;
-  /** Who wrote it, when Platica recorded it: `{ id }`, or the stored value when it is not an object. */
-  owner: { id: string } | string | null;
-  files: unknown[];
-  images: unknown[];
-  toolCalls: ConversationToolCall[];
-  toolResults: ConversationToolResult[];
-  moderation: ConversationMessageModeration | null;
 }
 
 /** A conversation without its messages, as the lists return it. */
@@ -133,86 +95,261 @@ export interface ConversationSummary {
   lastUpdate: string | null;
 }
 
-/** A conversation with its history, oldest message first. */
-export interface Conversation extends ConversationSummary {
-  messages: ConversationMessage[];
-}
-
 /**
  * Created or updated on a day, or within a range. `date`, `startDate` and `endDate` are `YYYY-MM-DD` (a whole day,
  * UTC) or an ISO 8601 moment.
  */
 export type DateFilter = { type: "specific"; date: string } | { type: "range"; startDate?: string; endDate?: string };
 
-/** Filters, order and page of `conversations.list`. */
-export interface ListConversationsParams {
-  /** 1 to 200 (default 50). */
-  limit?: number;
-  /** `nextPageToken` of the previous page, with the same filters and order, from a client with the same `workspace` option (else 400). */
-  pageToken?: string;
-  /** Only this channel's conversations. Not with `clientId` or `agentId`. */
-  channelId?: string;
-  /** Only the conversations on this platform: `email` lists the email threads. */
-  platform?: ConversationPlatform;
-  /** Only this contact's conversations. Not with `agentId`, `channelId` or `tags`. */
-  clientId?: string;
-  /** Only the conversations whose principal agent is this one. Not with `clientId`, `channelId` or `tags`. */
-  agentId?: string;
-  /** Default `lastUpdate`. `dateFilter` applies to this field too. */
-  sortBy?: "lastUpdate" | "creationDate";
-  /** Default `desc`. */
-  sortDirection?: "asc" | "desc";
-  /** Default `chat`; `post` lists comment threads by post (see `platic.posts`); `all` both. */
-  kind?: ConversationKind | "all";
-  /** Conversations with any of these tags (names), up to 10. Not with `clientId` or `agentId`. */
-  tags?: readonly string[];
-  dateFilter?: DateFilter;
-  /** Conversations with a case of this escalation, or of any of these (up to 100). */
-  escalationId?: string | readonly string[];
-  /** `open`, `closed` or `any`. With `escalationId` and no status, `open`; alone, a case of any escalation in that status. */
-  caseStatus?: "open" | "closed" | "any";
-}
-
-/** What `conversations.update` changes; at least one. */
-export interface UpdateConversationParams {
-  /** Emails of the users in charge: replaces the list. */
-  owners?: string[];
-  /** `spam` also blocks the contact. */
-  status?: "active" | "finished" | "expired" | "spam";
-}
+/** A field of a V2 conversation, for `fields`. */
+export type ConversationField = keyof Conversation;
+/** A relation that `include` resolves in `included`: `agents`, `channels` or `assignees`. */
+export type ConversationInclude = keyof ConversationIncluded;
+/** A field of a message, for `fields`. */
+export type ConversationMessageField = keyof ConversationMessage;
+/** A relation of a message, resolved from `sender`: `agents` or `members`. */
+export type ConversationMessageInclude = keyof MessageIncluded;
+/** The visible state of a V2 conversation: `initiated`, `active`, `finished`, `archived` or `spam`. */
+export type ConversationV2Status = NonNullable<Conversation["status"]>;
+/** Who answers a V2 conversation: `automatic` (the agent), `supervised` (a person) or `assistance` (the agent asked for help). */
+export type ConversationV2Operation = NonNullable<Conversation["operation"]>;
 
 /**
- * `conversations.update`: the documents it changed. An id that is not a document id is looked up as the contact on
- * the channel, which can match several conversations.
+ * What a read returns. `fields` replaces the default fields (`id` is always returned) and `include` resolves related
+ * records once per response, in `included`.
  */
-export interface ConversationUpdate {
-  ids: string[];
+export interface ConversationProjection<F extends string, I extends string> {
+  fields?: F[];
+  include?: I[];
 }
 
-/** What `conversations.resume` takes. Without either, the agent takes the conversation back and waits for the next message. */
-export interface ResumeConversationParams {
-  /** The agent answers what is pending right away. Default `false`. */
-  reply?: boolean;
-  /** Guidance for the agent as it picks up, up to 4000 characters; the contact does not see it. Implies `reply`. */
-  instruction?: string;
+/** Filters, order, page and projection of `conversations.list`. Every filter applies within what the credential can see. */
+export interface ListConversationsParams extends ConversationProjection<ConversationField, ConversationInclude> {
+  /** 1 to 200 (default 50). */
+  limit?: number;
+  /** `nextPageToken` of the previous page. Only valid with the same filters and order; otherwise 400 `INVALID_CURSOR`. */
+  pageToken?: string;
+  /** `lastActivityAt` (default) or `createdAt`. */
+  sortBy?: "lastActivityAt" | "createdAt";
+  /** `desc` (default): most recent first. */
+  sortDirection?: "asc" | "desc";
+  /** Only the conversations of this contact (its `id` in `platic.clients`). */
+  contactId?: string;
+  /** Only the conversations on this channel. */
+  channelId?: string;
+  /** Only the conversations whose main agent is this one. */
+  agentId?: string;
+  /** Only the conversations on this platform. */
+  platform?: ConversationPlatform;
+  /** Any of these visible states. */
+  status?: ConversationV2Status[];
+  /** Any of these operation modes. */
+  operation?: ConversationV2Operation[];
+  /** Any of these tag names (up to 10). */
+  tags?: string[];
 }
 
-/** `conversations.pause`: the conversation is with a person now. */
-export interface ConversationPause {
-  id: string;
-  operation: "supervised";
-  /** This call paused it; `false` when it was already paused. */
-  changed: boolean;
-  /** The agent was answering and that answer was stopped before it sent anything else. */
-  interrupted: boolean;
+/** Projection of `conversations.get`. By default, the list fields plus `createdAt` and `cases`. */
+export type GetConversationParams = ConversationProjection<ConversationField, ConversationInclude>;
+
+/** Page and projection of `conversations.messages.list`. */
+export interface ListConversationMessagesParams extends ConversationProjection<ConversationMessageField, ConversationMessageInclude> {
+  /** 1 to 100 (default 20). */
+  limit?: number;
+  /** `nextPageToken` of the previous page of the same conversation, with the same order. */
+  pageToken?: string;
+  /** The only order is by `createdAt` (the default). */
+  sortBy?: "createdAt";
+  /** `desc` (default): most recent first; `asc` starts from the first message. */
+  sortDirection?: "asc" | "desc";
 }
 
-/** `conversations.resume`: the conversation is with the agent again. */
-export interface ConversationResume {
-  id: string;
-  operation: "automatic";
-  /** This call handed it back; `false` when the agent already had it. */
-  changed: boolean;
-  /** The agent is answering now: only on the call that handed it back, with `reply` or `instruction`. */
-  replying: boolean;
+/** Projection of `conversations.messages.get`. */
+export type GetConversationMessageParams = ConversationProjection<ConversationMessageField, ConversationMessageInclude>;
+
+/** A page of V2 conversations, with the related records and what the API applied. */
+export interface ConversationPage extends Page<Conversation> {
+  /** The relations asked for with `include`, each record once. Absent without `include`. */
+  included?: ConversationIncluded;
+  pagination: ConversationsPagination;
+  meta: ConversationsMeta;
+}
+
+/** One V2 conversation, with its related records. */
+export interface ConversationResult {
+  data: Conversation;
+  included?: ConversationIncluded;
+  meta: ConversationsMeta;
+}
+
+/** A page of messages, with the related records and what the API applied (`meta.history`: `current` or `legacy`). */
+export interface ConversationMessagePage extends Page<ConversationMessage> {
+  included?: MessageIncluded;
+  pagination: ConversationsPagination;
+  meta: ConversationsMeta;
+}
+
+/** One message, with its related records. */
+export interface ConversationMessageResult {
+  data: ConversationMessage;
+  included?: MessageIncluded;
+  meta: ConversationsMeta;
+}
+
+// --- Search (`POST /v2/conversations/search`) ---
+// The request, filters, result, scores and meta are generated from the V2 OpenAPI document (src/generated/conversations.ts:
+// `ConversationSearchRequest`, `ConversationSearchFilters`, `ConversationSearchHit`, `ConversationSearchScores`,
+// `ConversationSearchMeta`). The names below are the SDK's views of them.
+
+/** A search engine: `lexical` matches words, `semantic` matches meaning. */
+export type ConversationSearchEngine = NonNullable<ConversationSearchHit["sources"]>[number];
+
+/**
+ * How a search ranks conversations: `hybrid` (default) fuses both engines, `lexical` matches words only and
+ * `semantic` matches meaning only.
+ */
+export type ConversationSearchMode = NonNullable<ConversationSearchRequest["mode"]>;
+
+/** What a search or a count covers: `chat` (default, messaging conversations), `post` (comment threads) or `all`. */
+export type ConversationKindFilter = NonNullable<ConversationSearchRequest["kind"]>;
+
+/** How a `hybrid` search fuses the two engines, and how close a semantic match must be. */
+export type ConversationSearchRanking = NonNullable<ConversationSearchRequest["ranking"]>;
+
+/**
+ * Why a conversation matched. `snippet` is returned by default (`null` when the conversation matched by filters
+ * only); `score` (the fused rank score, higher is better), `sources` (the engines that found it) and `scores` (each
+ * engine's score) only when asked for in `fields`.
+ */
+export type ConversationSearchSignals = Pick<ConversationSearchHit, "snippet" | "score" | "sources" | "scores">;
+
+/** A field of a search result, for `fields`: any field of a V2 conversation, or a search signal. */
+export type ConversationSearchField = NonNullable<ConversationSearchRequest["fields"]>[number];
+
+/**
+ * What `conversations.search` looks for, and what each result returns. Without `filters.from` and `filters.to`, the
+ * search covers the last 90 days; with only one of them, the other side is open. A date without a time (`YYYY-MM-DD`) is a whole day in UTC. A `pageToken` is only
+ * valid for the same query and filters (otherwise 400 `INVALID_CURSOR`) and for 15 minutes (then 410
+ * `SEARCH_SESSION_EXPIRED`); `limit`, `fields` and `include` may change between pages.
+ */
+export type ConversationSearchParams = ConversationSearchRequest;
+
+/** How a search ran: its mode, how complete the results are, the candidate window and what each engine did. */
+export type ConversationSearchReport = ConversationSearchMeta["search"];
+
+/**
+ * A note about a search: `code` and `message`, plus `id` when it is about one conversation and `engine` (`lexical` or
+ * `semantic`) on `SEARCH_ENGINE_FAILED`, when one engine failed in `hybrid` and the results come from the other one.
+ */
+export type ConversationSearchWarning = ConversationSearchMeta["warnings"][number];
+
+/** One page of `conversations.search`. */
+export interface ConversationSearchPage extends Page<ConversationSearchHit> {
+  /** The relations asked for with `include`, each record once. Absent without `include`. */
+  included?: ConversationIncluded;
+  pagination: ConversationsPagination;
+  meta: ConversationSearchMeta;
+}
+
+// --- Counts (`GET /v2/conversations/counts`) ---
+// The answer is generated from the V2 OpenAPI document (`ConversationCounts`, `ConversationCountsMeta`).
+
+/** A dimension that `conversations.counts` can break the total down by. */
+export type ConversationCountsGroup = "operation" | "status" | "agent" | "channel";
+
+/**
+ * Filters and breakdown of `conversations.counts`. Names and formats match `conversations.list`. There is no default
+ * date window: the counts cover every conversation that matches.
+ */
+export interface ConversationCountsParams {
+  /** Only the conversations of this contact. */
+  contactId?: string;
+  /** Only the conversations on this channel. */
+  channelId?: string;
+  /** Only the conversations whose main agent is this one. */
+  agentId?: string;
+  /** Only the conversations on this platform. */
+  platform?: ConversationPlatform;
+  /** Any of these visible states. */
+  status?: ConversationV2Status[];
+  /** Any of these operation modes. */
+  operation?: ConversationV2Operation[];
+  /** Any of these tag names (up to 10). */
+  tags?: string[];
+  /** Only the conversations assigned to this team member (member ID or email address), or `"team"`. */
+  assigneeId?: string;
+  /** `chat` (default), `post` or `all`. */
+  kind?: ConversationKindFilter;
+  /** The breakdowns to return (default `["operation"]`). */
+  groupBy?: ConversationCountsGroup[];
+}
+
+/** The answer of `conversations.counts`. Only the breakdowns asked for in `groupBy` are present in `data`. */
+export interface ConversationCountsResult {
+  data: ConversationCounts;
+  meta: ConversationCountsMeta;
+}
+
+// --- Actions (`/v2/conversations/{conversationId}/…` and `/v2/conversations/bulk`) ---
+// The request bodies, the answer and its `meta` are generated from the V2 OpenAPI document (`UpdateConversationRequest`,
+// `ReplaceConversationTagsRequest`, `PatchConversationTagsRequest`, `ReplaceConversationAssigneesRequest`,
+// `PatchConversationAssigneesRequest`, `ResumeConversationRequest`, `WaitConversationRequest`,
+// `SetConversationSpamRequest`, `BulkConversationActionRequest`, `ActionMeta`). The names below are the SDK's views of them.
+
+/**
+ * What an action returns besides what it changes: `fields` replaces the fields of the conversation returned (the
+ * detail defaults otherwise; `id` is always returned) and `include` resolves related records once, in `included`.
+ */
+export type ConversationActionParams = ConversationProjection<ConversationField, ConversationInclude>;
+
+/** The options of an action that can be guarded against concurrent changes: `update`, `tags.set` and `assignees.set`. */
+export interface ConversationVersionedActionParams extends ConversationActionParams {
+  /**
+   * The `meta.resourceVersion` of your last read or action. When the conversation changed since then, the call throws
+   * `PreconditionFailedError` `VERSION_MISMATCH` (with `currentVersion`) and nothing changes. Left out or `null`,
+   * the last write wins.
+   */
+  expectedVersion?: string | null;
+}
+
+/** The action a result reports in `meta.action`. */
+export type ConversationAction = ActionMeta["action"];
+
+/**
+ * What an action did. `changed` is `false` when the result already held: nothing was written and no one was notified.
+ * `effects` reports what else happened, with keys specific to each action (`updatedFields`, `added`, `removed`,
+ * `notified`, `interrupted`, `reusable`, `memoryCycleClosed`, `newMemoryCycle`, `previousAgentId`, `contact`).
+ * `replayed` is `true` when the API answered with the outcome of an earlier attempt of the same call, without running
+ * the action again. `resourceVersion` is the conversation's version afterwards, for the next `expectedVersion`.
+ */
+export type ConversationActionMeta = ActionMeta;
+
+/** The answer of an action: the conversation as it is afterwards, with `included` (when asked for) and `meta`. */
+export interface ConversationActionResult {
+  data: Conversation;
+  /** The relations asked for with `include`, each record once. Absent without `include`. */
+  included?: ConversationIncluded;
+  meta: ConversationActionMeta;
+}
+
+/** An action `conversations.bulk` can run: `assignees`, `tags`, `pause`, `finish` or `archive`. */
+export type ConversationBulkAction = BulkConversationActionRequest["action"];
+
+/**
+ * What `conversations.bulk` takes: the action, up to 100 conversation IDs without repeats, and the action's `input`.
+ * `tags` and `assignees` say with `mode` whether they replace (`replace`, as `tags.set` and `assignees.set`) or add and
+ * remove (`patch`, as `tags.update` and `assignees.update`); `pause`, `finish` and `archive` take no `input`.
+ */
+export type ConversationBulkParams = BulkConversationActionRequest;
+
+/**
+ * The outcome for one conversation of a bulk action: `ok: true` with `changed` and `effects`, or `ok: false` with the
+ * `error` (`code` and `message`, the same codes as the single action).
+ */
+export type ConversationBulkItemResult = BulkConversationActionResult;
+
+/** The answer of `conversations.bulk`: one result per conversation ID, and `meta`. */
+export interface ConversationBulkResult {
+  data: BulkConversationActionResponse["data"];
+  meta: BulkConversationActionResponse["meta"];
 }

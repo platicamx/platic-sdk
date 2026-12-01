@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   AuthenticationError,
   ConflictError,
+  CONVERSATIONS_ERROR_STATUS,
+  CONVERSATIONS_RETRYABLE_ERRORS,
   ERROR_STATUS,
   FILE_ERROR_STATUS,
   GoneError,
@@ -13,8 +15,10 @@ import {
   PermissionDeniedError,
   PlaticApiError,
   Platic,
+  PreconditionFailedError,
   RateLimitError,
   ServiceUnavailableError,
+  type ConversationsErrorCode,
   type ErrorCode,
   type FileErrorCode,
   type MessagingErrorCode,
@@ -31,6 +35,7 @@ const classOfStatus: Record<number, typeof PlaticApiError> = {
   404: NotFoundError,
   409: ConflictError,
   410: GoneError,
+  412: PreconditionFailedError,
   413: InvalidRequestError,
   422: InvalidConfigError,
   429: RateLimitError,
@@ -65,6 +70,52 @@ describe("error matrix of files: every code becomes the class of its status", ()
       expect(error).toMatchObject({ status, code, message: `message of ${code}`, details: { fileId: "f1" } });
     });
   }
+});
+
+describe("error matrix of V2 conversations: every code becomes the class of its status", () => {
+  for (const [code, status] of Object.entries(CONVERSATIONS_ERROR_STATUS) as Array<[ConversationsErrorCode, number]>) {
+    it(`${status} ${code}`, async () => {
+      const { fetch } = fakeFetch(fail(status, code, `message of ${code}`, { allowed: ["id"] }));
+      const error = await client(fetch)
+        .conversations.search({ query: "x" })
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(classOfStatus[status]);
+      expect(error).toMatchObject({ status, code, message: `message of ${code}`, details: { code, allowed: ["id"] } });
+      expect((error as PlaticApiError).request).toEqual({ operation: "searchConversationsV2", method: "POST", path: "/v2/conversations/search", attempts: 1 });
+    });
+  }
+
+  for (const [code, status] of Object.entries(CONVERSATIONS_ERROR_STATUS) as Array<[ConversationsErrorCode, number]>) {
+    // Retried with the same request: the retryable 503s by the transport, an attempt still running by the action itself.
+    const retried = CONVERSATIONS_RETRYABLE_ERRORS.has(code) || code === "IDEMPOTENCY_IN_PROGRESS";
+    it(`an action that answers ${status} ${code} ${retried ? "is sent again with the same retry key" : "is thrown at once"}`, async () => {
+      const { fetch, sent } = fakeFetch(fail(status, code, `message of ${code}`));
+      const platic = new Platic({ apiKey: "k", fetch, maxRetries: 1, retryDelayMs: 0 });
+      const error = await platic.conversations.archive("conv_1").catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(classOfStatus[status]);
+      expect(error).toMatchObject({ status, code, message: `message of ${code}` });
+      expect(sent).toHaveLength(retried ? 2 : 1);
+      expect(new Set(sent.map((request) => request.headers["idempotency-key"])).size).toBe(1);
+    });
+  }
+
+  it("a 412 without a code is VERSION_MISMATCH", async () => {
+    const { fetch } = fakeFetch(failWith(412));
+    const error = await client(fetch)
+      .conversations.update("conv_1", { topic: "Refund" }, { expectedVersion: "v_1" })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(PreconditionFailedError);
+    expect(error).toMatchObject({ status: 412, code: "VERSION_MISMATCH", currentVersion: null });
+  });
+
+  it("NOT_A_CONVERSATION keeps the post it points to", async () => {
+    const { fetch } = fakeFetch(fail(404, "NOT_A_CONVERSATION", "This ID is a comment post", { postId: "post_1", href: "/v1/posts/post_1" }));
+    const error = await client(fetch)
+      .conversations.get("post_1")
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NotFoundError);
+    expect((error as PlaticApiError).details).toMatchObject({ postId: "post_1", href: "/v1/posts/post_1" });
+  });
 });
 
 describe("error matrix of contacts, conversations and messages: every code becomes the class of its status, with its extra details", () => {
