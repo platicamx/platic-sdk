@@ -631,39 +631,39 @@ const OUTSIDE_CALL_MS = 120_000;
  */
 const CHAT_TURN_MS = 550_000;
 /**
- * Choosing a connection's assets, disconnecting and deleting a channel wait on Platica, which talks to the provider
+ * Choosing a connection's assets, disconnecting and deleting a channel wait on Platic, which talks to the provider
  * (Meta's subscriptions, a mailbox): the API gives it 120 s. The SDK waits a little longer, as for a chat turn.
  */
 const CHANNEL_PROVIDER_MS = 130_000;
 /**
- * A web chat change waits on Platica, which calls the web chat service (up to 12 s a call, and up to three calls to
+ * A web chat change waits on Platic, which calls the web chat service (up to 12 s a call, and up to three calls to
  * turn a web chat on again): the API gives it 60 s. The SDK waits a little longer, so what reaches it is the API's
  * answer, which says whether the change could be confirmed, and not a timeout of its own that could not tell.
  */
 const WEBCHAT_SERVICE_MS = 70_000;
 /**
- * Publishing, replying, replying privately, moderating a comment and sending a thread to the agent wait on Platica,
+ * Publishing, replying, replying privately, moderating a comment and sending a thread to the agent wait on Platic,
  * which talks to Meta: the API gives it 60 s. The SDK waits a little longer, as for a web chat.
  */
 const COMMENT_ACTION_MS = 70_000;
 /**
- * A search waits on Platica's search service: the API gives it 120 s. The SDK waits a little longer, as for a channel.
+ * A search waits on Platic's search service: the API gives it 120 s. The SDK waits a little longer, as for a channel.
  * The V2 conversation search gets the same time.
  */
 const SEARCH_MS = 130_000;
 /**
- * Testing a database connection, reading its schema and querying it wait on Platica, which opens a connection to the
+ * Testing a database connection, reading its schema and querying it wait on Platic, which opens a connection to the
  * workspace's database: the API gives it 60 s. The SDK waits a little longer, as for a web chat.
  */
 const DATABASE_MS = 70_000;
 /**
- * Connecting or verifying an AI provider's key waits on Platica, which tests it with one short generation per model of
+ * Connecting or verifying an AI provider's key waits on Platic, which tests it with one short generation per model of
  * the provider: the API gives it 200 s. The SDK waits a little longer, as for a channel.
  */
 const AI_PROVIDER_TEST_MS = 210_000;
 /**
- * Testing and running a custom function wait on Platica, which resolves the secrets and gives the function runtime
- * about 55 s to deploy (a test) and run it: the API gives Platica 70 s. Publishing and rolling back deploy a version and
+ * Testing and running a custom function wait on Platic, which resolves the secrets and gives the function runtime
+ * about 55 s to deploy (a test) and run it: the API gives Platic 70 s. Publishing and rolling back deploy a version and
  * point the live alias at it: the API gives them 150 s. The SDK waits a little longer, so that the caller sees the
  * API's own error (`OPERATION_UNCONFIRMED`: the run may have happened and counted) and not a timeout of its own.
  */
@@ -671,20 +671,20 @@ const FUNCTION_RUN_MS = 80_000;
 const FUNCTION_DEPLOY_MS = 160_000;
 /**
  * A campaign send, its preview and the audience changes from a search, a tag or ids (and their removal) wait on
- * Platica, which plans the send or resolves the contacts: the API gives it 120 s. The SDK waits a little longer, as for
+ * Platic, which plans the send or resolves the contacts: the API gives it 120 s. The SDK waits a little longer, as for
  * a channel.
  */
 const CAMPAIGN_PLAN_MS = 130_000;
 /**
- * A campaign's goals, report and funnel, and the contact search, wait on Platica: the API gives it 60 s. The SDK waits a
+ * A campaign's goals, report and funnel, and the contact search, wait on Platic: the API gives it 60 s. The SDK waits a
  * little longer, as for a web chat.
  */
 const CAMPAIGN_RESULTS_MS = 70_000;
-/** Exporting a run's recipients waits on Platica, which writes the CSV: the API gives it 300 s. */
+/** Exporting a run's recipients waits on Platic, which writes the CSV: the API gives it 300 s. */
 const RUN_EXPORT_MS = 310_000;
 
 /*
- * Channels: the API takes no retry key on `/v1/channels` (it does not pass one to Platica), so no channel change
+ * Channels: the API takes no retry key on `/v1/channels` (it does not pass one to Platic), so no channel change
  * is keyed. Changing a channel, cancelling a connection, disconnecting a channel and deleting it end in the same state
  * and answer the same when repeated (deleting a deleted channel answers `{ id, deleted: true }` again): repeated as
  * they are. Renewing a connection's shareable link replaces it each time, and the earlier link stops working: a repeat
@@ -708,7 +708,7 @@ const RUN_EXPORT_MS = 310_000;
  */
 /*
  * Agent templates: installing creates another agent each time, and the API's own key toward the agents service is new
- * on each request: sent once, never retried. It waits on Platica, the agents service and Platica again (up to 60 s each), so
+ * on each request: sent once, never retried. It waits on Platic, the agents service and Platic again (up to 60 s each), so
  * it gets the time of an outside call. The actions on an agent's template setup end in the same state when repeated
  * (skipping a skipped item, or completing or dismissing a closed list, answers the list as it is): repeated as they are.
  */

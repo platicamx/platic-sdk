@@ -18,10 +18,10 @@ import {
 
 const SECRET = "whsec_test_9f3b2c7d1e";
 
-/** Platica's publisher: HMAC-SHA256 of the JSON body it sends, hex, as `sha256=<hex>`. */
+/** Platic's publisher: HMAC-SHA256 of the JSON body it sends, hex, as `sha256=<hex>`. */
 const sign = (body: string | Buffer, secret = SECRET) => `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
 
-/** A delivery as Platica builds it: the envelope serialized once, the signature over exactly those bytes. */
+/** A delivery as Platic builds it: the envelope serialized once, the signature over exactly those bytes. */
 const deliver = (payload: unknown, secret = SECRET) => {
   const body = JSON.stringify(payload);
   return { body, signature: sign(body, secret) };
@@ -44,7 +44,7 @@ const messageCreated = {
 };
 
 describe("verifyWebhookSignature", () => {
-  it("accepts Platica's signature over the raw body, as a string or as bytes", async () => {
+  it("accepts Platic's signature over the raw body, as a string or as bytes", async () => {
     const { body, signature } = deliver(messageCreated);
     const bytes = Buffer.from(body, "utf8");
     for (const payload of [body, bytes, new Uint8Array(bytes), bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)]) {

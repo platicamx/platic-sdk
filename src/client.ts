@@ -24,7 +24,7 @@ import { Webhooks } from "./resources/webhooks.js";
 import { Docs, Workspaces } from "./resources/workspaces.js";
 
 /**
- * Client of the Platica API (`/v1`): agents, their versions, files, tools and evaluations, agent templates, plus the workspace's
+ * Client of the Platic API (`/v1`): agents, their versions, files, tools and evaluations, agent templates, plus the workspace's
  * library, tools, secrets, own AI provider keys, webhooks, channels and web chats, and chats with the agents; contacts, conversations,
  * escalations and cases, messages, campaigns, templates, tags, custom fields, posts, search, usage,
  * workspaces and the product docs.
@@ -55,7 +55,7 @@ export class Platic {
   readonly chat: Chats;
   /** WhatsApp numbers, pages, accounts and mailboxes: connect, assign the agent that answers, disconnect. */
   readonly channels: Channels;
-  /** The chat widget for your site or a page hosted by Platica: create it, get the code to paste, publish changes. */
+  /** The chat widget for your site or a page hosted by Platic: create it, get the code to paste, publish changes. */
   readonly webchats: WebChats;
   /** The workspace's contacts: profile, block, conversations. */
   readonly clients: Clients;
@@ -83,7 +83,7 @@ export class Platic {
   readonly usage: Usage;
   /** The workspaces the credential can act on. */
   readonly workspaces: Workspaces;
-  /** Platica's product documentation. */
+  /** Platic's product documentation. */
   readonly docs: Docs;
 
   constructor(options: ClientOptions) {

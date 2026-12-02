@@ -11,7 +11,7 @@ export type CampaignCategory = "MARKETING" | "UTILITY" | "AUTHENTICATION";
 export interface Campaign {
   id: string;
   title: string;
-  /** In capitals; values written by older versions of Platica pass through. */
+  /** In capitals; values written by older versions of Platic pass through. */
   category: CampaignCategory | (string & {});
   platform: string;
   templateName: string | null;
@@ -143,7 +143,7 @@ export interface CampaignDeletion {
 /** A contact of a campaign's audience. */
 export interface CampaignAudienceMember {
   id: string;
-  /** May be the number as an older version of Platica stored it; empty when the contact has none. */
+  /** May be the number as an older version of Platic stored it; empty when the contact has none. */
   phoneNumber: string;
   name: string | null;
   firstname: string | null;
@@ -163,7 +163,7 @@ export interface CampaignAudienceMember {
   customFields: Record<string, unknown>;
   creationDate: string | null;
   lastUpdate: string | null;
-  /** How the last WhatsApp message to the contact went, when Platica knows. */
+  /** How the last WhatsApp message to the contact went, when Platic knows. */
   whatsappStatus?: string;
 }
 
@@ -190,7 +190,7 @@ export interface CampaignAudienceInput {
  */
 export type CampaignAudienceSource = { searchId: string; topN?: number; dryRun?: boolean } | { tag: string; dryRun?: boolean } | { clientIds: string[]; dryRun?: boolean };
 
-/** `campaigns.audience.add` from a source: what Platica counted. The counts it did not report are left out. */
+/** `campaigns.audience.add` from a source: what Platic counted. The counts it did not report are left out. */
 export interface CampaignAudienceSourceResult {
   source: "search" | "tag" | "client_ids";
   dryRun: boolean;
@@ -199,7 +199,7 @@ export interface CampaignAudienceSourceResult {
   created?: number;
   updated?: number;
   skipped?: number;
-  /** Up to 10 of the problems Platica found. */
+  /** Up to 10 of the problems Platic found. */
   errors?: unknown[];
   /** With `dryRun`: what would be added. */
   preview?: Record<string, unknown>;
@@ -264,9 +264,9 @@ export type SendCampaignParams = CampaignSendDecisions & {
 };
 
 /**
- * `campaigns.previewSend`: what would go out, without sending. Platica writes it in Spanish for whoever must approve
+ * `campaigns.previewSend`: what would go out, without sending. Platic writes it in Spanish for whoever must approve
  * it. `confirmation` comes only when the send can go out from the API: with `requiere_autorizacion: true` (more than
- * 5,000 messages in 24 hours) a person launches it from the campaign's dashboard. Fields Platica adds later reach you
+ * 5,000 messages in 24 hours) a person launches it from the campaign's dashboard. Fields Platic adds later reach you
  * at runtime.
  */
 export interface CampaignSendPreview {
@@ -355,7 +355,7 @@ export interface CampaignGoalCreation extends CampaignGoal {
 /** What `campaigns.goals.update` changes: `name`, `criteria` or both. */
 export type UpdateCampaignGoalParams = { name: string; criteria?: string } | { name?: string; criteria: string };
 
-/** `campaigns.goals.update`: the goal as Platica answered it, or the id and the changes when it answered none. */
+/** `campaigns.goals.update`: the goal as Platic answered it, or the id and the changes when it answered none. */
 export interface CampaignGoalUpdate {
   id: string;
   name?: string;
@@ -421,7 +421,7 @@ export interface CampaignRunFunnel {
   reconciledAt: string | null;
 }
 
-/** `campaigns.funnel`: Platica's message and its runs (none when the campaign never sent). */
+/** `campaigns.funnel`: Platic's message and its runs (none when the campaign never sent). */
 export interface CampaignFunnel {
   message: string;
   data: { campaignId: string; runs: CampaignRunFunnel[] };

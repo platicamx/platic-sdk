@@ -3,8 +3,8 @@
 //
 //   PLATIC_API_KEY=pl_key_… node examples/chat-with-contact.mjs
 //
-// `client.id` is your own stable id of the person: with it, Platica uses exactly that contact and matches nothing else.
-// Without an id, Platica continues as the contact that has the `phoneNumber` or `email` you send, so send those without
+// `client.id` is your own stable id of the person: with it, Platic uses exactly that contact and matches nothing else.
+// Without an id, Platic continues as the contact that has the `phoneNumber` or `email` you send, so send those without
 // an id only when your application has verified them.
 //
 // Creates an agent and a contact with a made-up id, and removes both at the end, even when a step fails.
@@ -12,7 +12,7 @@ import { Platic } from "platic-sdk";
 
 const apiKey = process.env.PLATIC_API_KEY;
 if (!apiKey) {
-  console.error("Set PLATIC_API_KEY to a Platica API key (pl_key_…).");
+  console.error("Set PLATIC_API_KEY to a Platic API key (pl_key_…).");
   process.exit(1);
 }
 
@@ -39,7 +39,7 @@ try {
   });
   for (const reply of next.messages) console.log(`agent: ${textOf(reply.content)}`);
 
-  // The whole chat, as Platica stored it. Show only `user` and `assistant` messages to people.
+  // The whole chat, as Platic stored it. Show only `user` and `assistant` messages to people.
   const chat = await platic.chat.get(turn.id);
   for (const message of chat.messages) {
     if (message.role === "user" || message.role === "assistant") console.log(`${message.role}: ${textOf(message.content)}`);

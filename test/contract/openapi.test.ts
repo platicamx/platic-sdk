@@ -678,23 +678,23 @@ describe("how each operation is retried", () => {
     for (const id of ["testFunction", "runFunction"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 80_000]);
     for (const id of ["publishFunction", "rollbackFunction"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 160_000]);
     expect(policyOf("testApiTool").minTimeoutMs).toBe(120_000);
-    // The API gives Platica 120 s to plan a campaign send (preview and send) and to resolve an audience change by source.
+    // The API gives Platic 120 s to plan a campaign send (preview and send) and to resolve an audience change by source.
     for (const id of ["previewCampaignSend", "sendCampaign", "addCampaignAudience", "removeCampaignAudience"] as const) {
       expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 130_000]);
     }
-    // The API gives Platica 60 s for a campaign's goals, report and funnel, and for the contact search.
+    // The API gives Platic 60 s for a campaign's goals, report and funnel, and for the contact search.
     for (const id of ["listCampaignGoals", "createCampaignGoal", "updateCampaignGoal", "getCampaignReport", "getCampaignFunnel", "searchClients"] as const) {
       expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 70_000]);
     }
-    // The API gives Platica 300 s to write a run's CSV.
+    // The API gives Platic 300 s to write a run's CSV.
     expect(policyOf("exportCampaignRun").minTimeoutMs).toBe(310_000);
-    // Installing a template waits on Platica, the agents service and Platica again, up to 60 s each.
+    // Installing a template waits on Platic, the agents service and Platic again, up to 60 s each.
     expect(policyOf("installAgentTemplate").minTimeoutMs).toBe(120_000);
     // The API gives the backend's search 120 s.
     expect(policyOf("searchConversations").minTimeoutMs).toBe(130_000);
     // The V2 conversation search gets the same time, and is retried without a key: it only reads.
     expect(policyOf("searchConversationsV2")).toEqual({ retry: "idempotent", minTimeoutMs: 130_000 });
-    // The API gives Platica 200 s to test an AI provider's key, one short generation per model.
+    // The API gives Platic 200 s to test an AI provider's key, one short generation per model.
     for (const id of ["connectAiProvider", "verifyAiProvider"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 210_000]);
     // The API waits up to 60 s for the backend (and Meta) on a comment action.
     for (const id of ["publishComment", "moderateComment", "replyToThread", "sendPrivateReply", "sendThreadToAgent"] as const) {
@@ -706,7 +706,7 @@ describe("how each operation is retried", () => {
     for (const id of ["selectChannelAssets", "disconnectChannel", "deleteChannel"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 130_000]);
     // The API gives the backend 60 s for a web chat change (up to three calls to the web chat service).
     for (const id of ["createWebchat", "updateWebchat", "publishWebchat", "deleteWebchat"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 70_000]);
-    // The API gives Platica 60 s to reach the database (a test, its schema or a page of a query).
+    // The API gives Platic 60 s to reach the database (a test, its schema or a page of a query).
     for (const id of ["testDatabase", "getDatabaseSchema", "queryDatabase"] as const) expect([id, policyOf(id).minTimeoutMs]).toEqual([id, 70_000]);
   });
 });

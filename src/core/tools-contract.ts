@@ -371,7 +371,7 @@ export interface McpServer extends McpServerSummary {
   testError?: { code?: string; message?: string };
 }
 
-/** `tools.mcp.startOAuth`: a person authorizes the server on the Platica app page `authorizeIn`. */
+/** `tools.mcp.startOAuth`: a person authorizes the server on the Platic app page `authorizeIn`. */
 export interface McpServerOAuthStart {
   mcpId: string;
   authorized: boolean;

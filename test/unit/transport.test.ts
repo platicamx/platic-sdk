@@ -30,7 +30,7 @@ describe("every request", () => {
     const { fetch, sent } = fakeFetch(ok({ id: "a1" }));
     await client(fetch, { workspace: "w1" }).agents.get("a1");
     expect(sent[0]!.headers).toMatchObject({ authorization: "Bearer k", accept: "application/json", "user-agent": `platic-sdk/${SDK_VERSION}` });
-    expect(sent[0]!.url.href).toBe("https://api.platica.mx/v1/agents/a1?workspace=w1");
+    expect(sent[0]!.url.href).toBe("https://api.platic.ai/v1/agents/a1?workspace=w1");
     expect(sent[0]!.headers["if-match"]).toBeUndefined();
   });
 

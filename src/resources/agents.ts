@@ -163,7 +163,7 @@ export class Draft {
    * what the draft has; a text, a list or a value (`instructions`, `model`, `fallbackModels`, `memory`…) is replaced.
    * Creates a version; production does not change until you publish.
    *
-   * `model` is `"auto"` (Platica picks it following `modelPriority`: `balanced`, `speed`, `cost` or `intelligence`)
+   * `model` is `"auto"` (Platic picks it following `modelPriority`: `balanced`, `speed`, `cost` or `intelligence`)
    * or a model's name. How much the model reasons is a suffix of its name, in `model` and in each `fallbackModels`
    * entry (`provider/model`): `{ model: "gpt-6.1-terra-high" }`. The efforts are `REASONING_EFFORTS`
    * (`none` to `max`); each model accepts some and has a default, used without a suffix. One the model does not accept
@@ -171,7 +171,7 @@ export class Draft {
    *
    * Adding a fallback the agent did not have (as exact text: the same model with another suffix counts as new) needs a
    * provider key with `status: "connected"` in `aiProviders.list()`; without one it is `InvalidConfigError`
-   * `MODEL_FALLBACKS_REQUIRE_OWN_KEY`, because with Platica's models the agent already switches models when one fails.
+   * `MODEL_FALLBACKS_REQUIRE_OWN_KEY`, because with Platic's models the agent already switches models when one fails.
    * Keeping, removing or reordering the fallbacks it has, or emptying the list, always works.
    */
   async update(agentId: string, changes: UpdateDraftRequest, options: CallOptions = {}): Promise<DraftChangeResult> {

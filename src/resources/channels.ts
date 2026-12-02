@@ -37,8 +37,8 @@ const enc = encodeURIComponent;
 /**
  * `/v1/channels`: the workspace's WhatsApp numbers, Facebook pages, Instagram accounts, mailboxes and comments
  * channels, each with `health`. A channel is connected through a pending connection (`connect`, then `connections`)
- * that a person completes: by authorizing Meta on its `shareUrl` (no Platica account needed) or `authorizeIn`, or in the
- * channel's wizard in Platica; the channel is what stays. A web chat is created with `platic.webchats.create`, not
+ * that a person completes: by authorizing Meta on its `shareUrl` (no Platic account needed) or `authorizeIn`, or in the
+ * channel's wizard in Platic; the channel is what stays. A web chat is created with `platic.webchats.create`, not
  * here; it is listed here too, and `disconnect` and `delete` work on it. Every call acts on one workspace: a credential
  * that covers several needs the client's `workspace` option.
  */
@@ -74,8 +74,8 @@ export class Channels {
   /**
    * Starts a connection and returns it, `awaiting_user`. For Messenger, Instagram and comments (`completion:
    * "authorize"`) it carries `shareUrl`, a link to send to whoever manages the page or the account, who does not need a
-   * Platica account, and `authorizeIn`, the same step on a page of Platica for a member of the team. For WhatsApp,
-   * email, Gmail and Outlook (`completion: "wizard"`) `authorizeIn` opens the channel's wizard in Platica, and there is
+   * Platic account, and `authorizeIn`, the same step on a page of Platic for a member of the team. For WhatsApp,
+   * email, Gmail and Outlook (`completion: "wizard"`) `authorizeIn` opens the channel's wizard in Platic, and there is
    * no `shareUrl`. Then read it with `connections.get` or `connections.wait`. It lasts `expiresInMinutes` (15 to 10 080,
    * default 1 440: 24 hours). To reconnect a channel, start another connection of the same type.
    *
@@ -181,7 +181,7 @@ export class ChannelConnections {
    *
    * ```ts
    * const connection = await platic.channels.connect({ type: "messenger" });
-   * // Send connection.shareUrl to whoever manages the page; they authorize it without a Platica account.
+   * // Send connection.shareUrl to whoever manages the page; they authorize it without a Platic account.
    * const done = await platic.channels.connections.wait(connection.id);
    * ```
    */

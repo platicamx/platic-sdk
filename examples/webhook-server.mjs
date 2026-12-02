@@ -1,11 +1,11 @@
 // @ts-check
-// Receive Platica's webhooks: check each delivery's signature over the raw body, skip repeats, answer fast.
+// Receive Platic's webhooks: check each delivery's signature over the raw body, skip repeats, answer fast.
 //
 //   PLATIC_WEBHOOK_SECRET=… node examples/webhook-server.mjs
 //
 // PLATIC_WEBHOOK_SECRET is the signing secret you gave the webhook (`webhooks.create({ secret })`). PORT defaults to
 // 3000 (0 picks a free port) and HOST to 127.0.0.1: put it behind your HTTPS reverse proxy or a tunnel, and register
-// that public URL with `webhooks.create`. Platica checks the URL with a HEAD request before activating the webhook;
+// that public URL with `webhooks.create`. Platic checks the URL with a HEAD request before activating the webhook;
 // the 404 this server answers to it is enough (any status below 500 is). It needs no API key and calls nothing.
 import { createServer } from "node:http";
 import { parseWebhookEvent, WEBHOOK_SIGNATURE_HEADER, WebhookVerificationError } from "platic-sdk";
@@ -38,7 +38,7 @@ function firstTime(/** @type {string} */ id) {
 async function handle(req, res) {
   if (req.method !== "POST" || req.url !== PATH) return void res.writeHead(404).end();
 
-  // The signature covers the exact bytes Platica sent: read them as they are, never a parsed and re-serialized body.
+  // The signature covers the exact bytes Platic sent: read them as they are, never a parsed and re-serialized body.
   /** @type {Buffer[]} */
   const chunks = [];
   let size = 0;
@@ -72,7 +72,7 @@ async function handle(req, res) {
       console.log(`${event.id} new contact ${event.data.id}`);
       break;
     default:
-      // Platica may add events: accept them, and read what every event carries.
+      // Platic may add events: accept them, and read what every event carries.
       console.log(`${event.id} ${event.event} on ${event.resourceType ?? "?"} ${event.resourceId ?? ""}`);
   }
 }

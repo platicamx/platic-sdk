@@ -3,6 +3,6 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/platicamx/platic-sdk/security/advisories/new
     about: Please report vulnerabilities privately, never in a public issue. See SECURITY.md.
-  - name: Platica API documentation
-    url: https://docs.platica.mx
+  - name: Platic API documentation
+    url: https://docs.platic.ai
     about: Questions about the API itself, its limits and its behavior.

@@ -4,7 +4,7 @@
 //
 //   PLATIC_API_KEY=pl_key_… node examples/tool-with-secret.mjs
 //
-// By default it only builds the request (`dryRun`): nothing outside Platica is called. To call your API for real,
+// By default it only builds the request (`dryRun`): nothing outside Platic is called. To call your API for real,
 // enable the tool and connect it to an agent, point it at an API you own:
 //
 //   PLATIC_EXAMPLE_REAL_TEST=1 \
@@ -17,7 +17,7 @@ import { Platic } from "platic-sdk";
 
 const apiKey = process.env.PLATIC_API_KEY;
 if (!apiKey) {
-  console.error("Set PLATIC_API_KEY to a Platica API key (pl_key_…).");
+  console.error("Set PLATIC_API_KEY to a Platic API key (pl_key_…).");
   process.exit(1);
 }
 const realTest = process.env.PLATIC_EXAMPLE_REAL_TEST === "1";

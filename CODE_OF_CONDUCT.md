@@ -6,6 +6,6 @@ In short: be respectful and constructive, assume good intent, and keep discussio
 personal attacks and discriminatory language are not accepted in issues, pull requests, reviews or any other project
 space.
 
-To report unacceptable behavior, contact the maintainers privately through the Platica organization on GitHub,
+To report unacceptable behavior, contact the maintainers privately through the Platic organization on GitHub,
 [github.com/platicamx](https://github.com/platicamx). Reports are handled confidentially, and the maintainers may
 remove content or block participants who do not follow this code.

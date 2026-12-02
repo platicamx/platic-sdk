@@ -5,7 +5,7 @@
  */
 import type { ChannelHealth } from "./channels-contract.js";
 
-/** Where a web chat shows: the widget in your site (`embed`), a page hosted by Platica (`page`) or both (`both`). */
+/** Where a web chat shows: the widget in your site (`embed`), a page hosted by Platic (`page`) or both (`both`). */
 export const WEBCHAT_MODES = ["embed", "page", "both"] as const;
 
 export type WebChatMode = (typeof WEBCHAT_MODES)[number];
@@ -69,7 +69,7 @@ export interface WebChatConfig {
 
 /**
  * Part of `config` (JSON merge patch, RFC 7396): only the sections and fields you send change, objects merge, lists
- * are replaced whole and `null` removes an optional field. On `create`, what is missing takes Platica's defaults; on
+ * are replaced whole and `null` removes an optional field. On `create`, what is missing takes Platic's defaults; on
  * `update`, it merges over the draft and waits for `publish`.
  */
 export type WebChatConfigPatch = Partial<WebChatConfig>;
@@ -82,18 +82,18 @@ export interface WebChatEmbed {
   script: string | null;
   /** The chat inside a container of the page, instead of the launcher. Only with `mode` `embed` or `both`. */
   inline: string | null;
-  /** The page hosted by Platica, to share or open. Only with `mode` `page` or `both`. */
+  /** The page hosted by Platic, to share or open. Only with `mode` `page` or `both`. */
   pageUrl: string | null;
 }
 
 /**
- * A web chat: the widget in your site, a page hosted by Platica, or both. It is a channel too: its `id` (`wc-…`) is
+ * A web chat: the widget in your site, a page hosted by Platic, or both. It is a channel too: its `id` (`wc-…`) is
  * the one `channels.list` shows.
  */
 export interface WebChat {
   /** The channel id (`wc-…`). */
   id: string;
-  /** Seen only in Platica. */
+  /** Seen only in Platic. */
   name: string | null;
   /** The agent that answers its conversations; `null`, none. */
   agentId: string | null;
@@ -140,7 +140,7 @@ export interface CreateWebChatParams {
    * of these domains.
    */
   allowedDomains?: string[];
-  /** Only what differs from Platica's defaults. */
+  /** Only what differs from Platic's defaults. */
   config?: WebChatConfigPatch;
 }
 

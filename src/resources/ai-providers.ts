@@ -3,7 +3,7 @@ import type { CallOptions, Transport } from "../core/http.js";
 
 /**
  * `/v1/ai-providers`: the workspace's own keys for OpenAI, Google, Anthropic and xAI. With a key connected, agents run
- * that provider's models with the workspace's account instead of Platica's, and the models that run only with an own
+ * that provider's models with the workspace's account instead of Platic's, and the models that run only with an own
  * key (`ownKeyOnly`) become available. Every method answers the provider with the state of its key and of each model.
  * With a key `connected`, agents may also add fallback models of their own (`fallbackModels` in
  * `agents.draft.update`); without one, adding a fallback the agent did not have is `InvalidConfigError`

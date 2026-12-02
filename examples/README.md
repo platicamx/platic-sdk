@@ -15,9 +15,9 @@ step leaves nothing behind.
 | [`webhook-server.mjs`](./webhook-server.mjs)                               | Receive webhooks: verify the signature over the raw body, skip repeated deliveries            | Nothing; it calls no API                                                                  | `PLATIC_WEBHOOK_SECRET`                  |
 | [`edit-publish-restore-rollback.mjs`](./edit-publish-restore-rollback.mjs) | An agent's versions: change the draft, publish, restore, roll back, and read the history      | An agent, **kept** so you can look at its history (delete it with `platic.agents.delete`) | `PLATIC_API_KEY`                         |
 
-Chat turns use the workspace's credit. Every script also reads `PLATIC_BASE_URL` (default `https://api.platica.mx`).
+Chat turns use the workspace's credit. Every script also reads `PLATIC_BASE_URL` (default `https://api.platic.ai`).
 
-## Steps that act outside Platica are opt-in
+## Steps that act outside Platic are opt-in
 
 Nothing sends a WhatsApp message, creates a template at Meta or calls your own API unless you set the variable for it:
 
@@ -58,4 +58,4 @@ await platic.webhooks.create({ name: "My app", url: "https://example.com/webhook
 
 `npm run check` parses every script (`npm run examples:check`), type-checks all of them against the packed package, and
 runs the webhook server on 127.0.0.1 with a signed and an unsigned delivery (`npm run test:package`). None of that calls
-the Platica API.
+the Platic API.

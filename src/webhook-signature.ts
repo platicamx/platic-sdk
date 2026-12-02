@@ -2,7 +2,7 @@ import { PlaticError, PlaticUsageError } from "./core/errors.js";
 import type { PlaticaWebhookEvent } from "./core/webhook-events-contract.js";
 
 /**
- * Verifying the deliveries of a Platica webhook. Platica signs each delivery whose webhook has a signing secret (the
+ * Verifying the deliveries of a Platic webhook. Platic signs each delivery whose webhook has a signing secret (the
  * `secret` of `webhooks.create`, or a secret bound to the `webhook.secret` slot) with HMAC-SHA256 over the raw body,
  * and sends it as `X-Webhook-Signature: sha256=<hex>`.
  *
@@ -49,7 +49,7 @@ export class WebhookVerificationError extends PlaticError {
 }
 
 /**
- * Whether `signature` is Platica's signature of `payload` with `secret`. The comparison is constant-time (Web Crypto's
+ * Whether `signature` is Platic's signature of `payload` with `secret`. The comparison is constant-time (Web Crypto's
  * HMAC verify). A missing or malformed header is `false`, as is a signature made with another secret or over other
  * bytes. Throws `PlaticUsageError` only for a programming error: a payload that is not a string or bytes, or an empty
  * secret.
@@ -66,7 +66,7 @@ export async function verifyWebhookSignature(params: VerifyWebhookSignatureParam
 
 /**
  * Verifies a delivery and returns its event, typed by `event`. Throws `WebhookVerificationError` when the signature is
- * missing, malformed or does not match, or when the signed body is not a Platica event; act on the event only after
+ * missing, malformed or does not match, or when the signed body is not a Platic event; act on the event only after
  * this returns.
  *
  * ```ts
@@ -101,10 +101,10 @@ export async function parseWebhookEvent(params: VerifyWebhookSignatureParams): P
 }
 
 const MESSAGES: Record<WebhookVerificationFailure, string> = {
-  missing_signature: "The delivery has no X-Webhook-Signature header: the webhook has no signing secret, or the request is not from Platica",
+  missing_signature: "The delivery has no X-Webhook-Signature header: the webhook has no signing secret, or the request is not from Platic",
   malformed_signature: "X-Webhook-Signature is not sha256=<64 hex characters>",
   signature_mismatch: "X-Webhook-Signature does not match the body: the secret is not this webhook's, or the body was changed (verify the raw body, before any JSON parsing)",
-  invalid_payload: "The signed body is not a Platica webhook event (JSON with id, event and workspaceId)",
+  invalid_payload: "The signed body is not a Platic webhook event (JSON with id, event and workspaceId)",
 };
 
 /** null when the signature is valid; otherwise why not. */

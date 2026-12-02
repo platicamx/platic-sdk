@@ -103,7 +103,7 @@ export class Campaigns {
    * number, the message rendered for real contacts, the cost and who answers. Its `confirmation` is the only thing
    * `send` takes: it lasts 30 minutes and one send. Without `confirmation` (`requiere_autorizacion: true`, more than
    * 5,000 messages in 24 hours) a person launches it from the campaign's dashboard. A sender that is not in the
-   * template's WhatsApp account, or a template that is not approved, is refused with Platica's explanation. Repeated
+   * template's WhatsApp account, or a template that is not approved, is refused with Platic's explanation. Repeated
    * after a failure: it sends nothing.
    */
   async previewSend(campaignId: string, decisions: CampaignSendDecisions, options: CallOptions = {}): Promise<CampaignSendPreview> {

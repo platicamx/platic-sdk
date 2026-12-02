@@ -1,7 +1,7 @@
 {
   "name": "platic-sdk",
   "version": "0.7.0-next.0",
-  "description": "Official TypeScript client for the Platica API: AI agents for WhatsApp, Instagram, Messenger and web chat, with their versions, knowledge files, tools, channels, contacts, conversations, campaigns, webhooks and evals.",
+  "description": "Official TypeScript client for the Platic API: AI agents for WhatsApp, Instagram, Messenger and web chat, with their versions, knowledge files, tools, channels, contacts, conversations, campaigns, webhooks and evals.",
   "keywords": [
     "platic",
     "platica",
@@ -16,7 +16,7 @@
     "messenger",
     "webhooks"
   ],
-  "homepage": "https://docs.platica.mx",
+  "homepage": "https://docs.platic.ai",
   "bugs": {
     "url": "https://github.com/platicamx/platic-sdk/issues"
   },
@@ -25,7 +25,7 @@
     "url": "git+https://github.com/platicamx/platic-sdk.git"
   },
   "license": "MIT",
-  "author": "Platica (https://platica.mx)",
+  "author": "Platic (https://platic.ai)",
   "private": false,
   "type": "module",
   "engines": {

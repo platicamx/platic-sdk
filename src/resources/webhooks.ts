@@ -3,7 +3,7 @@ import type { BindSecretParams } from "../core/tools-contract.js";
 import type { CreateWebhookRequest, UpdateWebhookRequest, Webhook, WebhookDeletion, WebhookEventCatalog } from "../core/secrets-contract.js";
 
 /**
- * `/v1/webhooks`: Platica events sent to your URL. Creating or changing a webhook verifies the destination first;
+ * `/v1/webhooks`: Platic events sent to your URL. Creating or changing a webhook verifies the destination first;
  * one that does not pass is saved inactive, and `activation.reason` says why.
  */
 export class Webhooks {

@@ -95,7 +95,7 @@ export class Cases {
   }
 
   /**
-   * Closes it as `resolved`, `discarded` (declining it, "declinar" in Platica) or `unresolved` (these two need a
+   * Closes it as `resolved`, `discarded` (declining it, "declinar" in Platic) or `unresolved` (these two need a
    * `note`). With `returnToAgent`, when it was the last open one of a conversation a person was handling, the agent
    * replies again from the customer's next message. A decline that hands a direct-message conversation back to the
    * agent (`conversation.operation` becomes `automatic`) also tells the agent to carry on right away, as the inbox

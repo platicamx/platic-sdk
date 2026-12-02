@@ -2,10 +2,10 @@ import type { CaseWebhookPayload } from "../generated/support.js";
 import type { ConversationEmail, EmailBlock } from "./email-contract.js";
 
 /*
- * What Platica sends to a webhook's URL: the event envelope and the `data` of each documented event. Written from the
- * webhooks documentation (https://docs.platica.mx, "Webhooks": delivery and signatures, payloads, WhatsApp Flows) and
+ * What Platic sends to a webhook's URL: the event envelope and the `data` of each documented event. Written from the
+ * webhooks documentation (https://docs.platic.ai, "Webhooks": delivery and signatures, payloads, WhatsApp Flows) and
  * the publisher that builds the envelope; only documented fields are typed. Fields the documentation marks as
- * nullable are nullable here. Platica may add events and fields: handle an unknown `event` without failing.
+ * nullable are nullable here. Platic may add events and fields: handle an unknown `event` without failing.
  */
 
 /** `data.client` of conversation, message, comment, referral and flow events: a short summary of the contact. */
@@ -233,7 +233,7 @@ export type WebhookReferralEvent = Each<
   }
 >;
 /**
- * WhatsApp Flows: Platica waits for your JSON answer (`{ data }` and/or `{ screen }`, within 700 ms) to go on with the
+ * WhatsApp Flows: Platic waits for your JSON answer (`{ data }` and/or `{ screen }`, within 700 ms) to go on with the
  * flow. `resourceId` is Meta's flow token.
  */
 export type WebhookFlowEvent = Each<
@@ -301,7 +301,7 @@ export type WebhookTemplateEvent = Omit<WebhookEnvelope<"template.status.updated
 };
 
 /**
- * An event Platica delivered to your webhook, as `parseWebhookEvent` returns it. `event` tells them apart:
+ * An event Platic delivered to your webhook, as `parseWebhookEvent` returns it. `event` tells them apart:
  *
  * ```ts
  * switch (event.event) {

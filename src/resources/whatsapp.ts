@@ -29,7 +29,7 @@ const listOf = (value: string | readonly string[] | undefined): string | undefin
  *
  * Some errors of the writes are about the WhatsApp Business account, not the template, and fixing the template does
  * not help with them: `ConflictError` `WHATSAPP_TOKEN_INVALID` (the account's access token expired or was revoked:
- * reconnect the account in Platica), `WHATSAPP_PERMISSION_DENIED` (the token lacks a permission: reconnect accepting
+ * reconnect the account in Platic), `WHATSAPP_PERMISSION_DENIED` (the token lacks a permission: reconnect accepting
  * every WhatsApp permission) and `WHATSAPP_ACCOUNT_RESTRICTED` (Meta restricted the account), and `RateLimitError`
  * `RATE_LIMITED` (WhatsApp is limiting the account's template requests: wait a few minutes). They carry
  * `details.metaCode`, Meta's error code when it gave one, and `details.upstreamMessage`, what Meta said.
@@ -97,7 +97,7 @@ export class WhatsAppTemplates {
    * `PENDING` at first, and can be sent once `APPROVED` (the webhook event `template.status.updated` says when Meta
    * decides). `ConflictError` `LEGACY_PROVIDER` for a workspace that sends through MessageBird; the account errors
    * (`WHATSAPP_TOKEN_INVALID`, `WHATSAPP_PERMISSION_DENIED`, `WHATSAPP_ACCOUNT_RESTRICTED`, `RATE_LIMITED`) carry
-   * `details.metaCode` and `details.upstreamMessage`; `ServiceUnavailableError` `TEMPORARILY_UNAVAILABLE` when Platica
+   * `details.metaCode` and `details.upstreamMessage`; `ServiceUnavailableError` `TEMPORARILY_UNAVAILABLE` when Platic
    * could not read the workspace's accounts. Sent once, never retried: after a timeout or a lost answer, look for it
    * with `get` first.
    */

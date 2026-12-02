@@ -8,7 +8,7 @@
 export interface Workspace {
   id: string;
   name: string;
-  /** Your role in it; null when Platica has none recorded. */
+  /** Your role in it; null when Platic has none recorded. */
   role: string | null;
   /** The modules you can use there, or `all`. */
   modules: string[] | "all";
@@ -31,7 +31,7 @@ export interface SearchDocsParams {
   limit?: number;
 }
 
-/** A passage of Platica's product documentation. */
+/** A passage of Platic's product documentation. */
 export interface DocSearchHit {
   /** What `docs.get` takes. */
   id: string;

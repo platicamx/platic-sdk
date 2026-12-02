@@ -28,14 +28,14 @@ import type {
 
 /**
  * The platform a conversation is on. `facebook` is Messenger, and `platica` a chat started through the API or in
- * Platica. Values written by older versions of Platica pass through.
+ * Platic. Values written by older versions of Platic pass through.
  */
 export type ConversationPlatform = "whatsapp" | "facebook" | "instagram" | "email" | "livechat" | "webchat" | "telegram" | "platica" | (string & {});
 
 /** `chat` (a messaging conversation) or `post` (the comments of a post; see `platic.posts`). */
 export type ConversationKind = "chat" | "post";
 
-/** `active`, `finished`, `expired` or `spam`. Values written by older versions of Platica pass through. */
+/** `active`, `finished`, `expired` or `spam`. Values written by older versions of Platic pass through. */
 export type ConversationStatus = "active" | "finished" | "expired" | "spam" | (string & {});
 
 /** Guardrail state the conversation accumulated: what explains a canned guardrail reply. */

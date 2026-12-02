@@ -1,5 +1,5 @@
 /*
- * Custom functions (`/v1/tools/functions`): TypeScript the workspace writes that Platica verifies, deploys to an isolated
+ * Custom functions (`/v1/tools/functions`): TypeScript the workspace writes that Platic verifies, deploys to an isolated
  * runtime and gives to agents as a tool called `fn_<name>`. The generator does not take its OpenAPI document yet: these
  * types are written by hand from the API's contract, like the database connections. A secret's value never goes in nor comes out: secrets of
  * `/v1/secrets` are bound to the function's slots.
@@ -208,7 +208,7 @@ export interface FunctionHttpCall {
 
 /**
  * What `test` and `run` answer. A run that fails inside the code is an answer with `ok: false` and `error`, not an
- * exception. Secret values never travel through the API: Platica resolves the secrets bound to the function when it
+ * exception. Secret values never travel through the API: Platic resolves the secrets bound to the function when it
  * tests or runs it. `SECRET_MISSING` means the code read a slot with no secret bound: bind it with `bindSecret`.
  */
 export interface FunctionRunResult {
@@ -313,7 +313,7 @@ export interface FunctionRuntime {
   language?: string;
   /** Such as `nodejs22.x`. */
   runtime?: string;
-  /** What the code may import. No version numbers: Platica keeps them current. */
+  /** What the code may import. No version numbers: Platic keeps them current. */
   packages: { name: string; description: string }[];
   limits: FunctionLimits;
   /** The code a function starts with. */

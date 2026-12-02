@@ -35,7 +35,7 @@ export interface MessageSchedule {
   scheduleTime?: string;
 }
 
-/** A file to attach to an email: an `https` URL Platica downloads, and the name it carries (default: from the URL). */
+/** A file to attach to an email: an `https` URL Platic downloads, and the name it carries (default: from the URL). */
 export interface EmailAttachmentInput {
   url: string;
   filename?: string;
@@ -127,7 +127,7 @@ export interface SendTemplateMessageParams extends MessageSchedule {
   campaignId?: string;
 }
 
-/** The email itself: at least one of `text` and `html`. With only one, Platica writes the other from it. */
+/** The email itself: at least one of `text` and `html`. With only one, Platic writes the other from it. */
 export type EmailBody = { text: string; html?: string } | { html: string; text?: string };
 
 /** Fields of `messages.sendEmail` in both modes. */
@@ -184,7 +184,7 @@ export interface SentEmail {
   /** The conversation of the thread; null for a start that is scheduled. */
   conversationId: string | null;
   messageId: string;
-  /** The contact; null when Platica does not know it yet (a scheduled start). */
+  /** The contact; null when Platic does not know it yet (a scheduled start). */
   clientId: string | null;
   /** True when it started a thread, false when it replied in one. */
   threadStarted: boolean;

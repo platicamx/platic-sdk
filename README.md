@@ -1,11 +1,11 @@
-# Platica TypeScript SDK
+# Platic TypeScript SDK
 
 [![ci](https://github.com/platicamx/platic-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/platicamx/platic-sdk/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![node: >=20.3](https://img.shields.io/badge/node-%3E%3D20.3-brightgreen.svg)](#requirements)
 [![types: included](https://img.shields.io/badge/types-included-blue.svg)](#typescript)
 
-The official TypeScript client for the [Platica](https://platica.mx) API. Build AI agents that answer on WhatsApp,
+The official TypeScript client for the [Platic](https://platic.ai) API. Build AI agents that answer on WhatsApp,
 Instagram, Messenger and your website, give them knowledge and tools, test them with evals, hand conversations to a
 person with escalations, and work with the contacts, conversations, messages, campaigns and webhooks around them.
 
@@ -14,7 +14,7 @@ person with escalations, and work with the contacts, conversations, messages, ca
 - Errors you can branch on: one class per HTTP status and a stable `code` on each.
 - ESM and CommonJS, with type declarations.
 
-The API reference and guides live at **[docs.platica.mx](https://docs.platica.mx)**.
+The API reference and guides live at **[docs.platic.ai](https://docs.platic.ai)**.
 
 ## Contents
 
@@ -52,7 +52,7 @@ npm install platic-sdk
 
 - Node.js 20.3 or newer.
 - A server. The SDK sends your API key on every request, so it refuses to start in a browser (see [Security](#security)).
-- An API key (`pl_key_…`) or an OAuth access token (`pl_at_…`) of your Platica workspace.
+- An API key (`pl_key_…`) or an OAuth access token (`pl_at_…`) of your Platic workspace.
 
 ## Quickstart
 
@@ -89,17 +89,17 @@ const platic = new Platic({
 });
 ```
 
-| Option                    | Default                  | Description                                                                                                        |
-| ------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `apiKey`                  | required                 | An API key (`pl_key_…`) or an OAuth access token (`pl_at_…`).                                                      |
-| `baseUrl`                 | `https://api.platica.mx` | Root of the API, without `/v1`. Must be `https://`; plain `http://` only for `localhost`, `127.0.0.1` and `[::1]`. |
-| `workspace`               | none                     | The workspace every call acts on, for a credential that covers several (see [Workspaces](#workspaces)).            |
-| `timeoutMs`               | `30000`                  | Time limit of each attempt. Some calls wait longer by default (see [Timeouts](#timeouts)).                         |
-| `maxRetries`              | `2`                      | Retries after the first attempt (see [Retries](#retries)).                                                         |
-| `retryDelayMs`            | `500`                    | First wait between attempts; it doubles each time, with jitter.                                                    |
-| `maxRetryDelayMs`         | `8000`                   | Longest wait between attempts. A `Retry-After` longer than this is not waited for: the error is thrown.            |
-| `fetch`                   | global `fetch`           | Your own `fetch`, for a proxy or for tests.                                                                        |
-| `dangerouslyAllowBrowser` | `false`                  | Lets the client start in a browser, where anyone who opens the page can read the key.                              |
+| Option                    | Default                 | Description                                                                                                        |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `apiKey`                  | required                | An API key (`pl_key_…`) or an OAuth access token (`pl_at_…`).                                                      |
+| `baseUrl`                 | `https://api.platic.ai` | Root of the API, without `/v1`. Must be `https://`; plain `http://` only for `localhost`, `127.0.0.1` and `[::1]`. |
+| `workspace`               | none                    | The workspace every call acts on, for a credential that covers several (see [Workspaces](#workspaces)).            |
+| `timeoutMs`               | `30000`                 | Time limit of each attempt. Some calls wait longer by default (see [Timeouts](#timeouts)).                         |
+| `maxRetries`              | `2`                     | Retries after the first attempt (see [Retries](#retries)).                                                         |
+| `retryDelayMs`            | `500`                   | First wait between attempts; it doubles each time, with jitter.                                                    |
+| `maxRetryDelayMs`         | `8000`                  | Longest wait between attempts. A `Retry-After` longer than this is not waited for: the error is thrown.            |
+| `fetch`                   | global `fetch`          | Your own `fetch`, for a proxy or for tests.                                                                        |
+| `dangerouslyAllowBrowser` | `false`                 | Lets the client start in a browser, where anyone who opens the page can read the key.                              |
 
 Every method also takes `{ signal, timeoutMs, maxRetries }` as its last argument, for that call only.
 
@@ -148,11 +148,11 @@ Each property of the client is one area of the API. Each method returns the `dat
 | `tools.functions`                            | Custom functions: TypeScript run in isolation, given to agents as `fn_<name>`  | `list` `get` `create` `update` `delete` `verify` `test` `publish` `rollback` `enable` `pause` `versions` `run` `runs` `iterateRuns` `usage` `runtime` `bindSecret` `unbindSecret`                                 |
 | `secrets`                                    | Credentials bound by id to tools and webhooks; their values are never returned | `list` `iterate` `get` `create` `update` `rotate` `revoke` `delete`                                                                                                                                               |
 | `aiProviders`                                | The workspace's own keys for OpenAI, Google, Anthropic and xAI                 | `list` `connect` `verify` `update` `disconnect`                                                                                                                                                                   |
-| `webhooks`                                   | Where Platica sends events                                                     | `events` `list` `get` `create` `update` `bindSecret` `test` `delete`                                                                                                                                              |
+| `webhooks`                                   | Where Platic sends events                                                      | `events` `list` `get` `create` `update` `bindSecret` `test` `delete`                                                                                                                                              |
 | `evals`                                      | Scenarios and suites shared by the workspace                                   | `profiles`: `list` · `scenarios`: `list` `create` `addVersion` `archive` · `suites`: `list` `create` `update`                                                                                                     |
 | `chat`                                       | Your application talking to an agent                                           | `send` `list` `iterate` `get`                                                                                                                                                                                     |
 | `channels`                                   | WhatsApp numbers, Facebook pages, Instagram accounts and mailboxes             | `list` `get` `update` `connect` `disconnect` `delete` · `connections`: `list` `iterate` `get` `renewLink` `select` `cancel` `wait`                                                                                |
-| `webchats`                                   | The chat widget for your site, or a page hosted by Platica                     | `list` `get` `create` `update` `publish` `delete`                                                                                                                                                                 |
+| `webchats`                                   | The chat widget for your site, or a page hosted by Platic                      | `list` `get` `create` `update` `publish` `delete`                                                                                                                                                                 |
 | `clients`                                    | Contacts                                                                       | `list` `iterate` `get` `create` `update` `block` `unblock` `resetStrikes` `delete` `conversations` `iterateConversations` `search` `tag` · `notes`: `list` `add`                                                  |
 | `conversations`                              | Conversations on every channel: read, search, count and act on them            | `list` `iterate` `get` `search` `iterateSearch` `counts` `update` `pause` `resume` `wait` `finish` `archive` `reopen` `setAgent` `setSpam` `bulk` · `tags`: `set` `update` · `assignees`: `set` `update`          |
 | `conversations.messages`                     | The visible history of a conversation                                          | `list` `iterate` `get`                                                                                                                                                                                            |
@@ -165,9 +165,9 @@ Each property of the client is one area of the API. Each method returns the `dat
 | `posts`                                      | Facebook and Instagram posts and their comment threads                         | `list` `iterate` `get` `update` · `threads`: `list` `iterate` `get` `update` `reply` `privateReply` `sendToAgent` · `comments`: `publish` `moderate`                                                              |
 | `search`                                     | Search across conversations, by words or by meaning                            | `conversations` `iterate`                                                                                                                                                                                         |
 | `usage`                                      | Messages, conversations and credits used                                       | `summary` `period` `messages` `conversations` `actors`                                                                                                                                                            |
-| `workspaces` · `docs`                        | The workspaces the credential can act on · Platica's product documentation     | `list` · `search` `get`                                                                                                                                                                                           |
+| `workspaces` · `docs`                        | The workspaces the credential can act on · Platic's product documentation      | `list` · `search` `get`                                                                                                                                                                                           |
 
-Every method has TSDoc in your editor, and [docs.platica.mx](https://docs.platica.mx) documents each route.
+Every method has TSDoc in your editor, and [docs.platic.ai](https://docs.platic.ai) documents each route.
 
 ### Agents and versions
 
@@ -182,7 +182,7 @@ talk to; `publish` publishes the draft, or `publish(agent.id, { versionId: "v3" 
 `rollback` goes back to a version that was published before. Every change is by id: nothing has to be read first.
 `agents.versions.compare` shows what changed between two versions.
 
-The config is flat, 15 sections: `description`, `instructions` (text), `model` (`"auto"` lets Platica pick it),
+The config is flat, 15 sections: `description`, `instructions` (text), `model` (`"auto"` lets Platic pick it),
 `modelPriority` (`balanced`, `speed`, `cost` or `intelligence`), `fallbackModels`, `memory`, `fileAttachments`,
 `scheduledTasks`, `multilingual`, `workingMessage`, `subagents`, `assistance` (`enabled` and `escalations`), `schedule`
 (`serviceHours` and `outOfServiceBehavior`), `guardrails` and `followUp`. `draft.update` changes the sections you send:
@@ -214,7 +214,7 @@ try {
 }
 ```
 
-`model: "auto"` (the default) lets Platica pick the model following `modelPriority`, and follows platform upgrades.
+`model: "auto"` (the default) lets Platic pick the model following `modelPriority`, and follows platform upgrades.
 How much the model reasons is a suffix of its name, in `model` and in each fallback of `fallbackModels`
 (`provider/model`): `gpt-6.1-terra-high` is `gpt-6.1-terra` with effort `high`. The efforts,
 from least to most, are `none`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max` (`REASONING_EFFORTS`,
@@ -224,7 +224,7 @@ level the model does not accept is `InvalidConfigError` `UNSUPPORTED_REASONING_E
 
 Fallbacks need a key of the workspace's own: adding one the agent did not have (the same model with another suffix
 counts as new) is `InvalidConfigError` `MODEL_FALLBACKS_REQUIRE_OWN_KEY` unless a provider of `aiProviders.list()` has
-`status: "connected"`, because with Platica's models the agent already switches models when one fails. Keeping,
+`status: "connected"`, because with Platic's models the agent already switches models when one fails. Keeping,
 removing or reordering the fallbacks the agent has, or emptying the list, always works. Both errors come from creating
 an agent or a subagent and from changing, replacing or restoring the draft; `draft.validate` answers them as `issues`.
 Copying, publishing and rolling back never raise them.
@@ -244,7 +244,7 @@ if (now.setup?.ready) await platic.agents.templateSetup.update(draft.id, { actio
 A template is a ready-made agent. `install` creates a new agent, as a draft, with a list of pending items: business
 details missing from its instructions (`variable`, with the `placeholder` to replace in the draft), a tool to connect
 (`tool`), a channel (`channel`) and suggested knowledge (`knowledge`). Each call creates another agent, so it is sent
-once and never retried. Resolve each item with the methods of agents, tools, channels and files: Platica marks it
+once and never retried. Resolve each item with the methods of agents, tools, channels and files: Platic marks it
 `done` when it sees it in the agent, on every read. Optional items can be skipped; `complete` closes the list once every
 required item is done, and `dismiss` closes it as it is. Every answer carries `nextStep`, in English. The agent serves no
 one until you publish it.
@@ -262,7 +262,7 @@ const chat = await platic.chat.get(turn.id);
 
 `turn.messages` has the agent's replies; send `turn.conversationId` with the next message to continue the chat. Pass
 `client` to talk as one of your contacts: with `client.id` (your own stable id of the person), that id is the contact
-and nothing else is matched; without it, Platica continues as the existing contact with that `phoneNumber` or
+and nothing else is matched; without it, Platic continues as the existing contact with that `phoneNumber` or
 `email`, so send those without an `id` only when your application has verified them. `additionalInstructions` adds
 instructions for one turn only. With `delay` or `scheduleAt` the turn runs later and the answer is
 `status: "scheduled"`, without replies.
@@ -350,15 +350,15 @@ const { toolId } = await platic.tools.functions.publish(fn.id, { notes: "First v
 if (toolId) await platic.agents.tools.connect(agent.id, toolId);
 ```
 
-A custom function is TypeScript that Platica verifies, deploys to an isolated runtime and gives to agents as the tool
+A custom function is TypeScript that Platic verifies, deploys to an isolated runtime and gives to agents as the tool
 `fn_<name>`: for SOAP or XML, chained calls, unusual signatures or fixed calculations, where a custom API is not
 enough. It reaches the internet only through `http.fetch`, over HTTPS, to its `allowedDomains`. `secrets.API_KEY` is a
-placeholder that Platica fills only on calls to the slot's origin, so the code never sees the value. `verify` checks the
+placeholder that Platic fills only on calls to the slot's origin, so the code never sees the value. `verify` checks the
 code without running it, `test` deploys the draft apart and runs it once, `publish` makes a new version live, and
 `rollback` makes an earlier one live again. A run that fails inside the code is an answer (`ok: false`, `error.code`),
 not an exception. Secret values never travel through the API: `test` and `run` use the secrets bound to the function
-(`tools.functions.bindSecret`; `unbindSecret` takes one off its slot), resolved on Platica's side; code that reads an unbound secret answers `SECRET_MISSING`,
-and a bound secret that has to be authorized again in Platica fails with `SECRET_AUTHORIZATION_REQUIRED`. `test` and
+(`tools.functions.bindSecret`; `unbindSecret` takes one off its slot), resolved on Platic's side; code that reads an unbound secret answers `SECRET_MISSING`,
+and a bound secret that has to be authorized again in Platic fails with `SECRET_AUTHORIZATION_REQUIRED`. `test` and
 `run` wait up to 80 s; a `ServiceUnavailableError` with `OPERATION_UNCONFIRMED` means the run may have happened and
 counted: read `runs` before trying again. `runtime` gives the template, the allowed packages (name and description)
 and the types. Limits: 60 s and 256 MB per run, 20 HTTP calls, 20 functions and 5 000 calls a day per workspace
@@ -376,10 +376,10 @@ if (openai.status !== "connected")
 ```
 
 With its own key for OpenAI, Google, Anthropic or xAI, a workspace's agents run that provider's models with its account
-instead of Platica's, and the models that only run with an own key (`ownKeyOnly`) become available. The key is stored
+instead of Platic's, and the models that only run with an own key (`ownKeyOnly`) become available. The key is stored
 as a workspace secret and never returned. `connect` and `verify` test it with one short generation per model before
 answering, so they wait up to 210 seconds and are sent once; a key that does not work is not an error: it answers
-`status: "invalid"` with `lastError`. `fallback` says what agents do while the key does not work: answer with Platica's
+`status: "invalid"` with `lastError`. `fallback` says what agents do while the key does not work: answer with Platic's
 account (`platform`) or not at all (`none`). `disconnect` stops using the key; its secret stays in `secrets`. With a
 key `connected`, agents may add fallback models of their own (see
 [Models and reasoning effort](#models-and-reasoning-effort)).
@@ -394,9 +394,9 @@ const done = await platic.channels.connections.wait(connection.id);
 
 A channel is connected through a connection that a person completes. A Facebook page or an Instagram account (its
 messages or its comments, `CONNECTABLE_CHANNEL_TYPES`) is `completion: "authorize"`: send `shareUrl` to whoever
-manages it, who authorizes Meta there without a Platica account, or open `authorizeIn`, the same step on a page of
-Platica for a member with write access to Integrations. WhatsApp, `email`, Gmail and Outlook (`WIZARD_CHANNEL_TYPES`)
-are `completion: "wizard"`: `authorizeIn` opens the channel's wizard in Platica, and there is no `shareUrl`. A
+manages it, who authorizes Meta there without a Platic account, or open `authorizeIn`, the same step on a page of
+Platic for a member with write access to Integrations. WhatsApp, `email`, Gmail and Outlook (`WIZARD_CHANNEL_TYPES`)
+are `completion: "wizard"`: `authorizeIn` opens the channel's wizard in Platic, and there is no `shareUrl`. A
 connection lasts `expiresInMinutes` (15 to 10 080, 24 hours by default); `connections.renewLink` gives a pending one a
 new `shareUrl` (the previous one stops working), and `connections.list({ status: "open" })` finds the pending ones and
 their links. `wait` reads the connection until it ends: `connected` with the new `channels`, `failed` with
@@ -414,9 +414,9 @@ const webchat = await platic.webchats.create({ name: "Support", agentId: agent.i
 console.log(webchat.embed.script);
 ```
 
-The chat widget for your site, a page hosted by Platica, or both (`mode`: `embed`, `page`, `both`, the default). It is
+The chat widget for your site, a page hosted by Platic, or both (`mode`: `embed`, `page`, `both`, the default). It is
 born published. Paste `embed.script` in the site's HTML, before `</body>`; `embed.inline` puts the chat inside a
-container of the page instead, and `embed.pageUrl` is the page hosted by Platica. `name`, `agentId`, `mode` and
+container of the page instead, and `embed.pageUrl` is the page hosted by Platic. `name`, `agentId`, `mode` and
 `allowedDomains` change at once with `update`; a change of `config` (colors, texts, the launcher, where it shows) is
 saved in the draft, `hasUnpublishedChanges: true`, until `publish`.
 
@@ -595,7 +595,7 @@ if (started.conversationId) {
 const threads = await platic.conversations.list({ platform: "email", fields: ["email", "lastActivityAt"] });
 ```
 
-Once a mailbox (a Gmail or Outlook account, or a mailbox on your own domain) is connected in Platica, each email
+Once a mailbox (a Gmail or Outlook account, or a mailbox on your own domain) is connected in Platic, each email
 thread is a conversation. A mailbox's `channelId` is `em-` and its address; `isEmailMailbox(channel)` tells the
 mailboxes among `channels.list` (`platform: "email"`). A channel does not say which kind of mailbox it is; a
 conversation on it does, in `email.provider` (`gmail`, `outlook` or `domain`). `sendEmail` without `conversationId` starts a new thread with `to` (an address or a contact id; a
@@ -724,7 +724,7 @@ await platic.webhooks.create({
 });
 ```
 
-Platica checks the URL with a `HEAD` request before activating the webhook; any answer below `500` passes. Each
+Platic checks the URL with a `HEAD` request before activating the webhook; any answer below `500` passes. Each
 delivery is a `POST` with the event as JSON. When the webhook has a signing `secret`, the header
 `X-Webhook-Signature: sha256=<hex>` carries the HMAC-SHA256 of the raw body with it. Verify it before you act on the
 event:

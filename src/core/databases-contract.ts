@@ -1,7 +1,7 @@
 /*
  * Read-only connections to the workspace's own PostgreSQL or MySQL databases (`/v1/tools/databases`). The route has no
- * OpenAPI yet: the types are written from the API's route handler, which forwards to Platica and answers the connection
- * as Platica shows it. A password goes in (`password`, or inside `connectionString`) and never comes out: no answer
+ * OpenAPI yet: the types are written from the API's route handler, which forwards to Platic and answers the connection
+ * as Platic shows it. A password goes in (`password`, or inside `connectionString`) and never comes out: no answer
  * carries it.
  */
 
@@ -48,7 +48,7 @@ export interface DatabaseAgentTool {
   tool: DatabaseToolKind;
 }
 
-/** The last test of the connection: by `tools.databases.test`, or by the editor in Platica. */
+/** The last test of the connection: by `tools.databases.test`, or by the editor in Platic. */
 export interface DatabaseLastTest {
   ok: boolean;
   /** ISO 8601. */
