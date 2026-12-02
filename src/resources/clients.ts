@@ -132,7 +132,7 @@ export class Clients {
    * its phone number. From then on `get` answers `NotFoundError` and `list` leaves it out. The emptied record stays, so
    * deleting it again answers the same, and `create` with its phone number brings it back. A credential that covers
    * several workspaces needs the client's `workspace` option. `ConflictError` `MULTIPLE_CONTACTS_MATCH` for an email
-   * that two contacts share; `ServiceUnavailableError` `UPSTREAM_ERROR` (502) when Platica did not confirm the wipe:
+   * that two contacts share; `ServiceUnavailableError` `UPSTREAM_ERROR` (502) when Platic did not confirm the wipe:
    * repeat it with the same identifier.
    */
   async delete(identifier: string, options: CallOptions = {}): Promise<void> {

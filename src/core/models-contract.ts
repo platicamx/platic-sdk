@@ -1,6 +1,6 @@
 /*
  * How an agent names its models (`model` and each `fallbackModels` entry): how much a model reasons is a suffix of its
- * name, `gpt-6.1-terra-high`, or `openai/gpt-6.1-terra-high` for a fallback. `model: "auto"` lets Platica pick it. The SDK sends
+ * name, `gpt-6.1-terra-high`, or `openai/gpt-6.1-terra-high` for a fallback. `model: "auto"` lets Platic pick it. The SDK sends
  * and returns the names as they are. Which efforts each model accepts, and its default, is not here: it changes with
  * every model release, and the API says it when it refuses one (`UNSUPPORTED_REASONING_EFFORT`, whose
  * `details.supportedEfforts` lists them). For the same reason the SDK does not split a name into model and effort: only

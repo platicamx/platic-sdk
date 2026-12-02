@@ -11,7 +11,7 @@ export interface EmailAddress {
   name: string | null;
 }
 
-/** A file of an email. `name`, `size` and `url` are null when Platica does not know them. */
+/** A file of an email. `name`, `size` and `url` are null when Platic does not know them. */
 export interface EmailAttachment {
   name: string | null;
   /** MIME type, such as `application/pdf`. */
@@ -25,14 +25,14 @@ export interface EmailAttachment {
  * The `email` block of a message on an email channel (Gmail, Outlook or a mailbox on the workspace's own domain); null
  * on any other message.
  * Every key is always present: what is not known is null, and `cc` and `attachments` are empty lists. Messages saved
- * before the block existed come with it too, rebuilt from what Platica stored.
+ * before the block existed come with it too, rebuilt from what Platic stored.
  */
 export interface EmailBlock {
   subject: string | null;
   from: EmailAddress | null;
   /** Recipient addresses. */
   to: string[];
-  /** Copied addresses; Platica does not send copies (no cc or bcc), it only shows the ones that arrive. */
+  /** Copied addresses; Platic does not send copies (no cc or bcc), it only shows the ones that arrive. */
   cc: string[];
   /** The `Message-ID` header, such as `<abc@mail.example>`. */
   messageId: string | null;

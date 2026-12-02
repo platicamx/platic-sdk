@@ -17,7 +17,7 @@ export class Workspaces {
   }
 }
 
-/** `/v1/docs`: Platica's product documentation, the same for every workspace. */
+/** `/v1/docs`: Platic's product documentation, the same for every workspace. */
 export class Docs {
   constructor(private readonly transport: Transport) {}
 

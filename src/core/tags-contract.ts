@@ -10,7 +10,7 @@ export interface Tag {
   id: string;
   /** What contacts and conversations carry in `tags`. */
   name: string | null;
-  /** `active`; values written by older versions of Platica pass through. */
+  /** `active`; values written by older versions of Platic pass through. */
   status: string | null;
   /** The agent applies it by itself when `criteria` holds. */
   automatic: boolean;

@@ -432,7 +432,7 @@ describe("tools.functions", () => {
     ["publish", 160_000, (p: Platic) => p.tools.functions.publish("fn_1")],
     ["rollback", 160_000, (p: Platic) => p.tools.functions.rollback("fn_1", 1)],
   ] as const) {
-    // The API gives Platica 70 s for a test or a run and AWS 150 s for a deploy: the SDK outlasts both, to see the API's own error.
+    // The API gives Platic 70 s for a test or a run and AWS 150 s for a deploy: the SDK outlasts both, to see the API's own error.
     it(`${name} waits ${wait / 1000} s, longer than the API waits, unless the call says otherwise`, async () => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       const { fetch } = fakeFetch("hang");
@@ -492,7 +492,7 @@ describe("tools.functions", () => {
     await expect(functions.list()).rejects.toBeInstanceOf(ServiceUnavailableError);
   });
 
-  it("test and run fail with the codes Platica gives them, their data at the first level of details", async () => {
+  it("test and run fail with the codes Platic gives them, their data at the first level of details", async () => {
     const { fetch, sent } = fakeFetch(
       fail(409, "SECRET_AUTHORIZATION_REQUIRED", "Secreto sin autorizar"),
       fail(409, "SECRET_ORIGIN_MISMATCH", "El secreto está autorizado para otro origen", { slot: "secret:API_KEY", origin: "https://api.example.com" }),

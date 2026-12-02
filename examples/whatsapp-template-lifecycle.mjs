@@ -16,7 +16,7 @@ import { Platic, PlaticApiError } from "platic-sdk";
 
 const apiKey = process.env.PLATIC_API_KEY;
 if (!apiKey) {
-  console.error("Set PLATIC_API_KEY to a Platica API key (pl_key_…).");
+  console.error("Set PLATIC_API_KEY to a Platic API key (pl_key_…).");
   process.exit(1);
 }
 

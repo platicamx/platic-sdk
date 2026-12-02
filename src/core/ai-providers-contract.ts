@@ -1,7 +1,7 @@
 /*
  * The workspace's own keys for AI providers (`/v1/ai-providers`): agents run that provider's models with the
- * workspace's account instead of Platica's. The route has no OpenAPI yet: the types are written from the API's route
- * handler, which forwards to Platica and answers the provider as Platica shows it. A key goes in and never comes out:
+ * workspace's account instead of Platic's. The route has no OpenAPI yet: the types are written from the API's route
+ * handler, which forwards to Platic and answers the provider as Platic shows it. A key goes in and never comes out:
  * no answer carries it.
  */
 
@@ -12,7 +12,7 @@ export const AI_PROVIDER_IDS = ["openai", "google", "anthropic", "xai"] as const
 export type AiProviderId = (typeof AI_PROVIDER_IDS)[number];
 
 /**
- * What agents do while the key does not work: answer with Platica's account (`platform`, which uses AI credits; the
+ * What agents do while the key does not work: answer with Platic's account (`platform`, which uses AI credits; the
  * models that run only with an own key stop answering) or not answer with this provider's models at all (`none`).
  */
 export type AiProviderFallback = "platform" | "none";
@@ -32,11 +32,11 @@ export interface AiProviderModel {
   status: "available" | "unavailable" | "unverified";
   /** Why the key does not run it, such as `AUTH_OR_PERMISSION` or `MODEL_OR_DEPLOYMENT_NOT_FOUND`. Null otherwise. */
   code: string | null;
-  /** Platica never runs it with its own account: it answers only with the workspace's key. */
+  /** Platic never runs it with its own account: it answers only with the workspace's key. */
   ownKeyOnly: boolean;
 }
 
-/** A provider Platica supports, with the state of the workspace's key. Every method of `aiProviders` answers it. */
+/** A provider Platic supports, with the state of the workspace's key. Every method of `aiProviders` answers it. */
 export interface AiProvider {
   provider: AiProviderId;
   /** `OpenAI`, `Google`, `Anthropic` or `xAI`. */
@@ -58,7 +58,7 @@ export interface AiProvider {
    * may not see the workspace's secrets.
    */
   secretName: string | null;
-  /** Every model of the provider: the ones Platica offers, and any other the key was tested with. */
+  /** Every model of the provider: the ones Platic offers, and any other the key was tested with. */
   models: AiProviderModel[];
 }
 

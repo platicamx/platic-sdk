@@ -2,7 +2,7 @@
  * Agent templates (`/v1/agent-templates`, `/v1/agents/{agentId}/template-setup`): ready-made agents. Installing one
  * creates a new agent, as a draft, with a list of pending items to finish it. Written by hand from the API's
  * `agent-templates-v1.json` (1.0.0) and its route handler; see openapi/SOURCE.md. Texts of a template and of its
- * items are in Spanish, as Platica shows them; `nextStep` is in English.
+ * items are in Spanish, as Platic shows them; `nextStep` is in English.
  */
 
 /** What an agent of the template is for. */
@@ -40,9 +40,9 @@ export interface AgentTemplate {
   knowledge: string;
   /** Channels it is made for, such as `whatsapp` or `webchat`. */
   channels: AgentTemplateItem[];
-  /** Tools the agent uses: MCP servers or apps of Platica. */
+  /** Tools the agent uses: MCP servers or apps of Platic. */
   tools: AgentTemplateItem[];
-  /** Platica features the agent comes with. */
+  /** Platic features the agent comes with. */
   features: Array<{ id: string; name: string }>;
   /** The avatar the agent is born with. */
   imageUrl: string | null;
@@ -59,9 +59,9 @@ interface TemplateSetupSlotBase {
   detail: string;
   /** A required item cannot be skipped. */
   required: boolean;
-  /** `done` when Platica sees it in the agent: it is checked again on every read, never marked by hand. */
+  /** `done` when Platic sees it in the agent: it is checked again on every read, never marked by hand. */
   state: "pending" | "done" | "skipped";
-  /** Where Platica resolves it, when it is a page of Platica. */
+  /** Where Platic resolves it, when it is a page of Platic. */
   openUrl: string | null;
 }
 
@@ -73,7 +73,7 @@ export interface TemplateVariableSlot extends TemplateSetupSlotBase {
 }
 
 /**
- * A tool to connect: an MCP server (`tools.mcp.create`) or an app connected in Platica; then its tools go on for the
+ * A tool to connect: an MCP server (`tools.mcp.create`) or an app connected in Platic; then its tools go on for the
  * agent with `agents.tools.connect`.
  */
 export interface TemplateToolSlot extends TemplateSetupSlotBase {
@@ -114,7 +114,7 @@ export interface TemplateSetup {
 /** `agentTemplates.install`: the new agent, a draft, with its pending items. */
 export interface InstalledAgentTemplate {
   /**
-   * The new agent. It serves no one until it is published (`agents.publish`); `url` is the agent in Platica, where
+   * The new agent. It serves no one until it is published (`agents.publish`); `url` is the agent in Platic, where
    * the pending items can be finished too.
    */
   agent: { id: string; name: string; url: string };

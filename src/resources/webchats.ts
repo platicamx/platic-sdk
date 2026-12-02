@@ -2,7 +2,7 @@ import type { CallOptions, Transport } from "../core/http.js";
 import type { CreateWebChatParams, UpdateWebChatParams, WebChat, WebChatDeletion } from "../core/webchats-contract.js";
 
 /**
- * `/v1/webchats`: the chat widget for your site (`mode: "embed"`), a page hosted by Platica (`"page"`) or both
+ * `/v1/webchats`: the chat widget for your site (`mode: "embed"`), a page hosted by Platic (`"page"`) or both
  * (`"both"`, the default). A web chat is created published and answers with `embed.script`, the code to paste in the
  * site. It is also a channel: its id (`wc-…`) is the one `channels.list` shows, `channels.disconnect` turns it off and
  * `publish` turns it on again.
@@ -34,7 +34,7 @@ export class WebChats {
 
   /**
    * Creates a web chat, published, and returns it with `embed`: `script` and `inline` with `mode` `embed` or `both`,
-   * `pageUrl` with `page` or `both`. What `config` leaves out takes Platica's defaults; with `allowedDomains` and no
+   * `pageUrl` with `page` or `both`. What `config` leaves out takes Platic's defaults; with `allowedDomains` and no
    * `config.behavior.displayRules` it shows on every path of those domains. Without `allowedDomains` the widget loads
    * on no site (the page, with `page` or `both`, still works).
    *

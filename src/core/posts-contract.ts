@@ -2,7 +2,7 @@ import type { ConversationCases } from "./support-contract.js";
 
 /*
  * Types of `/v1/posts`, written by hand from the API's route handlers: the routes have no OpenAPI yet. Every answer
- * comes in the envelope; the lists page with `nextPageToken`. The answers of the changes that publish, reply or send to the agent are Platica's as
+ * comes in the envelope; the lists page with `nextPageToken`. The answers of the changes that publish, reply or send to the agent are Platic's as
  * they come: only their main fields are typed. Fields the API adds later reach you at runtime even when they are not
  * typed here.
  */
@@ -229,7 +229,7 @@ export interface SentPrivateReply {
   conversationDocId?: string;
   clientId?: string;
   persistedConversation?: boolean;
-  /** Sent, but Platica could not save it in a conversation. */
+  /** Sent, but Platic could not save it in a conversation. */
   persistenceError?: string;
   /** The private reply was sent but the public notice failed. */
   publicNoticeError?: string;
@@ -239,7 +239,7 @@ export interface SentPrivateReply {
 /** `posts.comments.moderate`. */
 export type CommentModerationAction = "hide" | "unhide" | "delete" | "spam" | "unspam";
 
-/** What `posts.comments.moderate` did, at Meta and in Platica. */
+/** What `posts.comments.moderate` did, at Meta and in Platic. */
 export interface CommentModerationResult {
   commentId: string;
   rootCommentId: string | null;

@@ -12,7 +12,7 @@ const nextStepOf = (body: unknown): string => {
  * `/v1/agent-templates`: ready-made agents. Installing one creates a new agent, as a draft, with a list of pending
  * items to finish it (`agents.templateSetup`): business details missing from its instructions, tools to connect, a
  * channel and suggested knowledge. Each item is resolved with the methods of agents, tools, channels and files, and
- * Platica marks it done when it sees it in the agent. Reading needs read access to Agentes; installing, write access.
+ * Platic marks it done when it sees it in the agent. Reading needs read access to Agentes; installing, write access.
  *
  * Errors: `PlaticApiError` 402 `CREDIT_LIMIT_REACHED` (the workspace has no credit left); `PermissionDeniedError`
  * `FORBIDDEN`, `INSUFFICIENT_SCOPE` or `READ_ONLY_CREDENTIAL`; `NotFoundError` `AGENT_TEMPLATE_NOT_FOUND`;
@@ -33,7 +33,7 @@ export class AgentTemplates {
    *
    * Each call creates another agent: it is sent once, never retried. After a timeout or a lost answer, look for the
    * agent with `agents.list` before installing again. When the agent was created but its list of pending items could
-   * not be saved, the error carries the agent in `details.agentId`: delete it or finish it in Platica before installing
+   * not be saved, the error carries the agent in `details.agentId`: delete it or finish it in Platic before installing
    * again. With an OAuth token the agent's owner is its person; an API key has no person.
    */
   async install(slug: string, options: CallOptions = {}): Promise<InstalledAgentTemplate> {
@@ -44,7 +44,7 @@ export class AgentTemplates {
 
 /**
  * `/v1/agents/{agentId}/template-setup`: the pending items of an agent installed from a template, checked against the
- * agent as it is now (its draft): an item is `done` once Platica sees it in the agent, never marked by hand. `nextStep`
+ * agent as it is now (its draft): an item is `done` once Platic sees it in the agent, never marked by hand. `nextStep`
  * says, in English, what is still missing and how to resolve it.
  *
  * Errors: `InvalidRequestError` `INVALID_REQUEST` or `AGENT_TEMPLATE_SLOT_REQUIRED` (a required item cannot be skipped);

@@ -10,7 +10,7 @@ Include what you found, the SDK version (`SDK_VERSION`), the runtime, and the sm
 API keys, tokens and personal data out of the report; a made-up key shows the problem just as well. We will acknowledge
 the report, keep you informed while we fix it, and credit you in the advisory if you want.
 
-If the problem is in the Platica service rather than in this SDK, you can report it the same way.
+If the problem is in the Platic service rather than in this SDK, you can report it the same way.
 
 ## Supported versions
 

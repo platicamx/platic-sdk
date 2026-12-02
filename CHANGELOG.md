@@ -15,7 +15,7 @@ The first public release, published to npm as `platic-sdk`.
 
 #### Client
 
-- `Platic`, a typed client for the public `/v1` Platica API, with `apiKey` (an API key `pl_key_…` or an OAuth access
+- `Platic`, a typed client for the public `/v1` Platic API, with `apiKey` (an API key `pl_key_…` or an OAuth access
   token `pl_at_…`), `baseUrl`, `workspace`, `timeoutMs`, `maxRetries`, `retryDelayMs`, `maxRetryDelayMs`, `fetch` and
   `dangerouslyAllowBrowser` options. Every method also takes `{ signal, timeoutMs, maxRetries }` for that call only.
 - The `workspace` option, for a credential that covers several workspaces; `workspaces.list` says which ones it covers.
@@ -55,7 +55,7 @@ The first public release, published to npm as `platic-sdk`.
 - `channels`: WhatsApp numbers, Facebook pages, Instagram accounts and mailboxes, with `channels.connect` and
   `channels.connections` (`list`, `get`, `renewLink`, `select`, `cancel`, `wait`) to connect new ones.
   `isEmailMailbox` tells mailboxes apart.
-- `webchats`: the chat widget for your site or a page hosted by Platica.
+- `webchats`: the chat widget for your site or a page hosted by Platic.
 - `clients` (contacts): list, get, create, update, block, unblock, reset strikes, delete and their conversations;
   `clients.search` (with a `searchId` that keeps every result for 12 hours), `clients.tag` (tags on up to 500
   contacts at once) and `clients.notes` (the team's private notes about a contact).
@@ -104,7 +104,7 @@ The first public release, published to npm as `platic-sdk`.
   publishing and moderation.
 - `search.conversations`: search across conversations by words or by meaning.
 - `usage`: messages, conversations and credits used.
-- `workspaces.list` and `docs` (search and read Platica's product documentation).
+- `workspaces.list` and `docs` (search and read Platic's product documentation).
 
 #### Webhooks
 
@@ -151,8 +151,9 @@ The first public release, published to npm as `platic-sdk`.
 
 ### Migrating from platica-sdk
 
-If you used an earlier private build named `platica-sdk`, these changes apply. The API, its URL and the key prefixes
-(`pl_key_`, `pl_at_`) do not change.
+If you used an earlier private build named `platica-sdk`, these changes apply. The API and the key prefixes (`pl_key_`,
+`pl_at_`) do not change. The default `baseUrl` is now `https://api.platic.ai`; `https://api.platica.mx` still serves
+the same API.
 
 ```bash
 npm uninstall platica-sdk && npm install platic-sdk
@@ -237,7 +238,7 @@ The agent config is flat. Where each old field went:
 - A channel has no `provider`: `Channel.provider`, `ChannelProvider`, `DomainMailboxProvider` and
   `DOMAIN_MAILBOX_PROVIDERS` are gone. Use `isEmailMailbox(channel)`; `emailMailboxKind` is deprecated, and a
   conversation's `email.provider` still says `gmail`, `outlook` or `domain`.
-- `channels.connect` with `whatsapp`, `email`, `gmail` or `outlook` starts a connection completed in Platica
+- `channels.connect` with `whatsapp`, `email`, `gmail` or `outlook` starts a connection completed in Platic
   (`completion: "wizard"`) instead of throwing `ConflictError`. `ChannelConnection` has the new fields `completion`,
   `shareUrl` and `createdAt`.
 

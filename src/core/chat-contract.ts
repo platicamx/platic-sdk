@@ -10,7 +10,7 @@ export const CHAT_MAX_ATTACHMENTS = 10;
 
 /**
  * A file the agent receives with the turn, by URL: the API downloads it, nothing is uploaded through the SDK. The URL
- * must be `http(s)` and reachable by Platica (public or signed).
+ * must be `http(s)` and reachable by Platic (public or signed).
  */
 export interface ChatAttachment {
   url: string;
@@ -22,7 +22,7 @@ export interface ChatAttachment {
 
 /**
  * The person talking to the agent. To start a chat it needs `id`, `email` or `phoneNumber`. With `id`, that id is the
- * client (created when missing) and `email` and `phoneNumber` are only saved on it. Without `id`, Platica continues as
+ * client (created when missing) and `email` and `phoneNumber` are only saved on it. Without `id`, Platic continues as
  * the existing client with that `phoneNumber` or `email`, or creates one, so send them without `id` only when your
  * application has verified them. In a later turn the fields sent update that client; `id` cannot change.
  */

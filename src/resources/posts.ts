@@ -135,7 +135,7 @@ export class PostComments {
   }
 
   /**
-   * Hides, shows, deletes or marks a comment as spam (and back) at Meta and in Platica; `contact` says whether its
+   * Hides, shows, deletes or marks a comment as spam (and back) at Meta and in Platic; `contact` says whether its
    * author was blocked or unblocked with it. Sent once, never retried.
    */
   async moderate(postId: string, commentId: string, action: CommentModerationAction, options: CallOptions = {}): Promise<CommentModerationResult> {

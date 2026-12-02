@@ -7,7 +7,7 @@
 import type { ConversationSummary, DateFilter } from "./conversations-contract.js";
 
 /**
- * `active`, or `blocked`: the agents stop answering a blocked contact. Values written by older versions of Platica pass
+ * `active`, or `blocked`: the agents stop answering a blocked contact. Values written by older versions of Platic pass
  * through.
  */
 export type ClientStatus = "active" | "blocked" | (string & {});
@@ -22,7 +22,7 @@ export interface Client {
   lastname: string | null;
   /** In lower case. */
   email: string | null;
-  /** `YYYY-MM-DD` when Platica could read it as a date; otherwise the text as it was saved. */
+  /** `YYYY-MM-DD` when Platic could read it as a date; otherwise the text as it was saved. */
   birthdate: string | null;
   gender: string | null;
   company: string | null;

@@ -10,15 +10,15 @@ import type { Page } from "./pagination.js";
 
 /**
  * The types whose connection a person completes by authorizing Meta (`completion: "authorize"`): the connection
- * carries `shareUrl`, a link that works without a Platica account, and `authorizeIn`, the same step on a page of
- * Platica.
+ * carries `shareUrl`, a link that works without a Platic account, and `authorizeIn`, the same step on a page of
+ * Platic.
  */
 export const CONNECTABLE_CHANNEL_TYPES = ["messenger", "instagram", "facebook-comments", "instagram-comments"] as const;
 
 export type ConnectableChannelType = (typeof CONNECTABLE_CHANNEL_TYPES)[number];
 
 /**
- * The types whose connection is finished in the channel's wizard in Platica (`completion: "wizard"`): `authorizeIn`
+ * The types whose connection is finished in the channel's wizard in Platic (`completion: "wizard"`): `authorizeIn`
  * opens it, for a person with access to Integrations, and there is no `shareUrl`. The connection becomes `connected`
  * when the wizard creates a channel of that type.
  */
@@ -30,9 +30,9 @@ export type WizardChannelType = (typeof WIZARD_CHANNEL_TYPES)[number];
 export type ChannelConnectionType = ConnectableChannelType | WizardChannelType;
 
 /**
- * Every `type` `channels.connect` knows: the ids of Platica's channel catalog. `webchat` and `webpage` answer
+ * Every `type` `channels.connect` knows: the ids of Platic's channel catalog. `webchat` and `webpage` answer
  * `409 USE_WEBCHATS`: create them with `platic.webchats.create` (a web page is `mode: "page"`). `telegram`, `sms`
- * and `voice` answer `409 CHANNEL_TYPE_NOT_AVAILABLE`, with Platica's list of channels in `details.channelsUrl`. Any
+ * and `voice` answer `409 CHANNEL_TYPE_NOT_AVAILABLE`, with Platic's list of channels in `details.channelsUrl`. Any
  * other value is a `400`.
  */
 export type ChannelType = ChannelConnectionType | "webchat" | "webpage" | "telegram" | "sms" | "voice";
@@ -106,14 +106,14 @@ export type ChannelHealthReason =
   | (string & {});
 
 /**
- * Read from what Platica already stores about the channel: reading never calls the provider. To fix
+ * Read from what Platic already stores about the channel: reading never calls the provider. To fix
  * `needs_reconnection`, start another connection of the same type.
  */
 export interface ChannelHealth {
   state: ChannelHealthState;
   /** `null` when `state` is `ok`. */
   reason: ChannelHealthReason | null;
-  /** When the current state started, as far as Platica knows (ISO 8601), or `null`. */
+  /** When the current state started, as far as Platic knows (ISO 8601), or `null`. */
   since: string | null;
 }
 
@@ -140,13 +140,13 @@ export interface Channel {
   /**
    * What the channel is: `whatsapp`, `messenger`, `instagram`, `facebook_comments`, `instagram_comments`, `webchat`
    * or `email` (every mailbox: the workspace's own domain, Gmail or Outlook). New values may appear: show them as they
-   * come. The service Platica uses underneath is not part of the channel.
+   * come. The service Platic uses underneath is not part of the channel.
    */
   platform: string | null;
   /** Such as `whatsapp_business`, `messenger` or `email_mailbox` (a mailbox on the workspace's own domain). */
   channelType: string | null;
   isConnected: boolean | null;
-  /** The provider's own status, as Platica stores it. `health` says whether the channel works. */
+  /** The provider's own status, as Platic stores it. `health` says whether the channel works. */
   status: string | null;
   /** The agent that answers what arrives on the channel. */
   defaultAgentId: string | null;
@@ -221,7 +221,7 @@ export interface ListChannelConnectionsParams {
 /** One page of `channels.connections.list`, newest first. */
 export type ChannelConnectionPage = Page<ChannelConnection>;
 
-/** How a connection is completed: authorizing Meta (`shareUrl`, `authorizeIn`), or the channel's wizard in Platica (`authorizeIn`). */
+/** How a connection is completed: authorizing Meta (`shareUrl`, `authorizeIn`), or the channel's wizard in Platic (`authorizeIn`). */
 export type ChannelConnectionCompletion = "authorize" | "wizard";
 
 /**
@@ -266,14 +266,14 @@ export interface ChannelConnection {
   completion: ChannelConnectionCompletion;
   status: ChannelConnectionStatus;
   /**
-   * A page of Platica, with a session, for a person with write access to the workspace's integrations (the
+   * A page of Platic, with a session, for a person with write access to the workspace's integrations (the
    * "Integrations" permission): where they authorize Meta (`authorize`) or the channel's wizard (`wizard`). `null`
    * once the connection has finished.
    */
   authorizeIn: string | null;
   /**
    * Only `authorize`: a link to send to whoever manages the Facebook page or the Instagram account. It works without a
-   * Platica account until `expiresAt`, and only lets them authorize Meta and choose what to connect in this connection.
+   * Platic account until `expiresAt`, and only lets them authorize Meta and choose what to connect in this connection.
    * `channels.connections.renewLink` replaces it (the old one stops working). `null` once the connection has finished,
    * while installing, and for `wizard`.
    */

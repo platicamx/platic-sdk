@@ -107,7 +107,7 @@ describe("an error never repeats a secret value the call sent", () => {
 });
 
 describe("plain http:// is refused, except to this machine", () => {
-  for (const baseUrl of ["http://api.platica.mx", "http://api.example.test:8080/platicaApi", "http://10.0.0.5", "http://localhost.example.com"]) {
+  for (const baseUrl of ["http://api.platic.ai", "http://api.example.test:8080/platicaApi", "http://10.0.0.5", "http://localhost.example.com"]) {
     it(`refuses ${baseUrl}`, () => {
       expect(() => new Platic({ apiKey: KEY, baseUrl })).toThrow(/must be https:\/\//);
     });

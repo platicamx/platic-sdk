@@ -7,7 +7,7 @@
 /** Audiences of routes-v1.json the SDK leaves out entirely. */
 export const AUDIENCES_LEFT_OUT: Record<string, string> = {
   deprecated: "Superseded by the agent's draft, versions and files (agents.draft, agents.files, agents.subagents); kept by the API for older clients.",
-  humanOnly: "Creating and revoking API keys needs a person signed in to Platica, not an API key.",
+  humanOnly: "Creating and revoking API keys needs a person signed in to Platic, not an API key.",
 };
 
 /** Public routes the SDK has no method for, and why. */

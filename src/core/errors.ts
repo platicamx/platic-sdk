@@ -303,7 +303,7 @@ export interface ApiErrorDetails {
   /**
    * `agents.copy` answered `503 KNOWLEDGE_ENGINE_UNAVAILABLE`: the copy was created, inactive, without all its
    * knowledge. Its id. `agentTemplates.install` failed after creating the agent (a draft without its pending items):
-   * delete it or finish it in Platica before installing again.
+   * delete it or finish it in Platic before installing again.
    */
   agentId?: string;
   /**
@@ -314,7 +314,7 @@ export interface ApiErrorDetails {
   /** @deprecated The API no longer answers `CONNECT_IN_PLATICA`: every channel type it connects starts a connection. */
   connectUrl?: string;
   /**
-   * `channels.connect` answered `409 CHANNEL_TYPE_NOT_AVAILABLE` (Telegram, SMS, voice): Platica's list of channels,
+   * `channels.connect` answered `409 CHANNEL_TYPE_NOT_AVAILABLE` (Telegram, SMS, voice): Platic's list of channels,
    * where the type shows as coming soon.
    */
   channelsUrl?: string;
@@ -328,7 +328,7 @@ export interface ApiErrorDetails {
    * token). The `WWW-Authenticate` header says it too.
    */
   requiredScope?: string;
-  /** Channels, `409 MANAGE_IN_PLATICA`: the screen of Platica that manages that mailbox. */
+  /** Channels, `409 MANAGE_IN_PLATICA`: the screen of Platic that manages that mailbox. */
   manageUrl?: string;
   /** Cases: the case of `CASE_CLOSED`, or the one an earlier call opened (`IDEMPOTENCY_KEY_REUSED`). */
   caseId?: string;
@@ -572,7 +572,7 @@ export class ConflictError extends PlaticApiError {
   get connectUrl(): string | null {
     return this.details.connectUrl ?? null;
   }
-  /** For `CHANNEL_TYPE_NOT_AVAILABLE`: Platica's list of channels. Null for other conflicts. */
+  /** For `CHANNEL_TYPE_NOT_AVAILABLE`: Platic's list of channels. Null for other conflicts. */
   get channelsUrl(): string | null {
     return this.details.channelsUrl ?? null;
   }

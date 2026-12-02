@@ -5,7 +5,7 @@ import type { OperationSpec } from "../generated/operations.js";
 import type { Page } from "./pagination.js";
 import { redactCause, redactDeep, secretList } from "./redact.js";
 
-export const DEFAULT_BASE_URL = "https://api.platica.mx";
+export const DEFAULT_BASE_URL = "https://api.platic.ai";
 
 export interface ClientOptions {
   /**
@@ -15,7 +15,7 @@ export interface ClientOptions {
    */
   apiKey: string;
   /**
-   * Root of the API, without `/v1`. Default `https://api.platica.mx`. It must be `https://`; plain `http://` is
+   * Root of the API, without `/v1`. Default `https://api.platic.ai`. It must be `https://`; plain `http://` is
    * accepted only for `localhost`, `127.0.0.1` and `[::1]` (a local server or proxy).
    */
   baseUrl?: string;
@@ -122,7 +122,7 @@ export class Transport {
       parsed = new URL(baseUrl);
     } catch {
       // The value is not repeated: a misplaced variable could put a credential here.
-      throw new PlaticUsageError("baseUrl is not a URL: pass the root of the API, such as https://api.platica.mx");
+      throw new PlaticUsageError("baseUrl is not a URL: pass the root of the API, such as https://api.platic.ai");
     }
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new PlaticUsageError("baseUrl must be https://");
     if (parsed.protocol === "http:" && !LOOPBACK_HOSTS.has(parsed.hostname)) {

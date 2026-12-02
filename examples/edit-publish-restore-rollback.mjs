@@ -10,7 +10,7 @@ import { ConflictError, Platic } from "platic-sdk";
 
 const platic = new Platic({
   apiKey: process.env.PLATIC_API_KEY ?? "",
-  baseUrl: process.env.PLATIC_BASE_URL, // https://api.platica.mx when not set
+  baseUrl: process.env.PLATIC_BASE_URL, // https://api.platic.ai when not set
 });
 
 // 1. Create. The agent is born published: v1 is both its draft and its publication.

@@ -312,7 +312,7 @@ export class DatabaseTools {
 }
 
 /**
- * `/v1/tools/functions`: custom functions, TypeScript the workspace writes that Platica verifies, deploys to an
+ * `/v1/tools/functions`: custom functions, TypeScript the workspace writes that Platic verifies, deploys to an
  * isolated runtime and gives to agents as a tool called `fn_<name>`. Use one when a custom API (`apis`) is not enough:
  * SOAP or XML, chained calls, unusual signatures, fixed calculations. The lifecycle is `create` (a draft) → `verify` →
  * `bindSecret` → `test` → `publish` → `agents.tools.connect(agentId, fn.toolId)`.
@@ -322,10 +322,10 @@ export class DatabaseTools {
  * the gateway fills only for calls to the slot's origin, so the code never sees a secret's value. `runtime` gives the
  * template, the allowed packages and the types.
  *
- * Secret values never travel through the API: `test` and `run` use the secrets bound to the function, which Platica
+ * Secret values never travel through the API: `test` and `run` use the secrets bound to the function, which Platic
  * resolves. They answer `ok: false` with `SECRET_MISSING` only when the code reads a slot with no secret bound
  * (`bindSecret` it), and fail with `SECRET_AUTHORIZATION_REQUIRED` when a bound secret has to be authorized again in
- * Platica.
+ * Platic.
  *
  * Errors, with their data at the first level of `details` (`details.issues`, `details.limit`, `details.resetAt`):
  * `InvalidRequestError` `INVALID_REQUEST` (also for a function id or a cursor that cannot be one);
