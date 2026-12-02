@@ -7,7 +7,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-## [0.7.0] - Unreleased
+## [0.7.0] - 2026-12-02
 
 The first public release, published to npm as `platic-sdk`.
 
