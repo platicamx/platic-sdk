@@ -181,6 +181,8 @@ export class Draft {
   /**
    * Replaces the whole draft config: `{ config, note? }`, with every section. Creates a version. `model` and
    * `fallbackModels` follow the rules of `update` (`UNSUPPORTED_REASONING_EFFORT`, `MODEL_FALLBACKS_REQUIRE_OWN_KEY`).
+   * `schedule.outOfServiceBehavior` is `limited` or `outOfService`: a config read back may still say `queue`, the
+   * former value, which the API now treats as `limited`; send `limited` in its place.
    */
   async replace(agentId: string, body: ReplaceDraftRequest, options: CallOptions = {}): Promise<DraftChangeResult> {
     return this.transport.data("replaceDraft", { params: { agentId }, body }, options);

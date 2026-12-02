@@ -1,5 +1,5 @@
 import { positive, type CallOptions, type Transport } from "../core/http.js";
-import { EvalRunTimeoutError, type RequestInfo } from "../core/errors.js";
+import { EvalRunTimeoutError, PlaticUsageError, type RequestInfo } from "../core/errors.js";
 import { paginate, type ListParams, type Page } from "../core/pagination.js";
 import type {
   CreateEvalSuiteRequest,
@@ -15,6 +15,7 @@ import type {
   ListEvalProfilesData,
   ListEvalRunsData,
   SetEvalOnPublishRequest,
+  StartEvalRunRequest,
   UpdateEvalSuiteRequest,
 } from "../generated/types.js";
 
@@ -31,11 +32,12 @@ export interface ListEvalRunsParams extends ListParams {
   suiteId?: string;
 }
 
-/** A suite and one to four versions, for `estimate` and `start`. */
-export interface EvalRunParams {
-  suiteId: string;
-  versions: readonly EvalVersionRef[];
-}
+/**
+ * What `estimate` and `start` run, and against which one to four versions: exactly one of `suiteId` (every active
+ * scenario of a suite) or `scenarioId` (one active saved scenario). A launch of one scenario has `suiteId` `null`.
+ */
+export type EvalRunParams =
+  { suiteId: string; scenarioId?: never; versions: readonly EvalVersionRef[] } | { scenarioId: string; suiteId?: never; versions: readonly EvalVersionRef[] };
 
 /** Two to four versions, compared without starting any run. */
 export interface CompareEvalParams {
@@ -273,7 +275,7 @@ export class EvalRuns {
    * turn is one) and `warnings` to show before running. A read: a `platic:read` token may call it.
    */
   async estimate(agentId: string, params: EvalRunParams, options: CallOptions = {}): Promise<EvalRunEstimate> {
-    const body = { suiteId: params.suiteId, versions: [...params.versions] };
+    const body = runBody(params);
     return this.transport.data("estimateEvalRun", { params: { agentId }, body }, options);
   }
 
@@ -283,7 +285,7 @@ export class EvalRuns {
    * launch. The SDK never launches another run on its own; `wait` reads the launch until it ends.
    */
   async start(agentId: string, params: EvalRunParams, options: CallOptions = {}): Promise<EvalLaunchResource> {
-    const body = { suiteId: params.suiteId, versions: [...params.versions] };
+    const body = runBody(params);
     return this.transport.data("startEvalRun", { params: { agentId }, body }, options);
   }
 
@@ -351,4 +353,15 @@ export class EvalOnPublish {
   async set(agentId: string, body: SetEvalOnPublishRequest, options: CallOptions = {}): Promise<EvalOnPublishResource> {
     return this.transport.data("setEvalOnPublish", { params: { agentId }, body }, options);
   }
+}
+
+/** The body of `estimate` and `start`: the suite or the scenario, never both, and a copy of the versions. */
+function runBody(params: EvalRunParams): StartEvalRunRequest {
+  const versions = [...params.versions];
+  if (params.suiteId !== undefined && params.scenarioId !== undefined) {
+    throw new PlaticUsageError("Pass suiteId or scenarioId, not both");
+  }
+  if (params.scenarioId !== undefined) return { scenarioId: params.scenarioId, versions };
+  if (params.suiteId !== undefined) return { suiteId: params.suiteId, versions };
+  throw new PlaticUsageError("Pass suiteId (a suite) or scenarioId (one scenario)");
 }

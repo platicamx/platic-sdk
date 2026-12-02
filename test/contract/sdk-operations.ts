@@ -37,7 +37,10 @@ export const sdkOperations: Record<OperationId, SdkOperation> = {
     sdk: "agents.draft.replace",
     example: async (platic) => {
       const { config } = await platic.agents.draft.get("agent_123");
-      await platic.agents.draft.replace("agent_123", { config });
+      const { outOfServiceBehavior } = config.schedule;
+      // An older config may read back `queue`, the former value: the API now takes `limited` in its place.
+      const schedule = { ...config.schedule, outOfServiceBehavior: outOfServiceBehavior === "queue" ? "limited" : outOfServiceBehavior };
+      await platic.agents.draft.replace("agent_123", { config: { ...config, schedule } });
     },
   },
   validateDraft: { sdk: "agents.draft.validate", example: async (platic) => { await platic.agents.draft.validate("agent_123", { instructions: "Answer in Spanish." }); } },

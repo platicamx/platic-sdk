@@ -4,6 +4,7 @@ import {
   NotFoundError,
   Platic,
   PlaticAbortError,
+  PlaticUsageError,
   RateLimitError,
   ServiceUnavailableError,
   type EvalAssistanceRequestEvent,
@@ -22,12 +23,12 @@ import {
   type EvalRunEstimate,
   type EvalSuiteResource,
   type EvalTrialDetail,
-  type StartEvalRunRequest,
+  type EvalRunParams,
   type UpdateEvalSuiteRequest,
 } from "../../src/index.js";
 import { dropped, fail, fakeFetch, ok, page } from "../unit/fake-fetch.js";
 
-const startBody: StartEvalRunRequest = { suiteId: "suite-1", versions: ["draft", "v3"] };
+const startBody: EvalRunParams = { suiteId: "suite-1", versions: ["draft", "v3"] };
 const suiteBody: UpdateEvalSuiteRequest = { name: "Checks", description: "", members: [{ scenarioId: "s1" }], archived: false };
 const launch: EvalLaunchResource = {
   launchId: "launch-1",
@@ -66,6 +67,24 @@ describe("eval resources preserve accepted work and safe retries", () => {
       ["GET", "/v1/agents/a1/evals/compare"],
     ]);
     expect(sent.every((r) => r.headers["idempotency-key"] === undefined)).toBe(true);
+  });
+
+  it("runs one saved scenario with scenarioId, and refuses both or neither before sending", async () => {
+    const { fetch, sent } = fakeFetch(ok({ ...estimate, suiteId: null }), ok(launch, 202));
+    const p = client(fetch);
+    await p.agents.evals.runs.estimate("a1", { scenarioId: "s1", versions: ["draft"] });
+    await p.agents.evals.runs.start("a1", { scenarioId: "s1", versions: ["draft", "published"] });
+    expect(sent.map((r) => r.body)).toEqual([
+      { scenarioId: "s1", versions: ["draft"] },
+      { scenarioId: "s1", versions: ["draft", "published"] },
+    ]);
+    const both = { suiteId: "suite-1", scenarioId: "s1", versions: ["draft"] } as unknown as EvalRunParams;
+    const neither = { versions: ["draft"] } as unknown as EvalRunParams;
+    await expect(p.agents.evals.runs.start("a1", both)).rejects.toBeInstanceOf(PlaticUsageError);
+    await expect(p.agents.evals.runs.estimate("a1", neither)).rejects.toBeInstanceOf(PlaticUsageError);
+    expect(sent).toHaveLength(2);
+    // @ts-expect-error a launch takes a suite or a scenario, not both
+    void p.agents.evals.runs.start("a1", { suiteId: "suite-1", scenarioId: "s1", versions: ["draft"] }).catch(() => undefined);
   });
 
   it("returns a queued 202 launch with empty runs after exactly one request, without polling", async () => {
