@@ -4553,7 +4553,7 @@
         "type": "object",
         "properties": {
           "config": {
-            "$ref": "#/components/schemas/AgentConfig"
+            "$ref": "#/components/schemas/AgentConfigWrite"
           },
           "note": {
             "type": "string",
@@ -5415,39 +5415,7 @@
             "minLength": 1,
             "maxLength": 1500
           },
-          "versions": {
-            "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "enum": [
-                    "draft",
-                    "published"
-                  ]
-                },
-                {
-                  "type": "string",
-                  "pattern": "^v[1-9]\\d{0,8}$"
-                }
-              ],
-              "description": "draft, published, or an exact version id (v3)."
-            },
-            "minItems": 1,
-            "maxItems": 4
-          }
-        },
-        "required": [
-          "suiteId",
-          "versions"
-        ],
-        "additionalProperties": false,
-        "description": "Runs a suite against one to four versions of the agent, in one launch with the suite frozen once. Every turn of the agent is charged as an internal message; estimate it first."
-      },
-      "EstimateEvalRunRequest": {
-        "type": "object",
-        "properties": {
-          "suiteId": {
+          "scenarioId": {
             "type": "string",
             "minLength": 1,
             "maxLength": 1500
@@ -5475,7 +5443,47 @@
           }
         },
         "required": [
-          "suiteId",
+          "versions"
+        ],
+        "additionalProperties": false,
+        "description": "Choose exactly one of suiteId (a group) or scenarioId (one active saved scenario). Runs one to four versions of the agent in one launch with the selected scenarios frozen once. Individual launches have suiteId and suiteRevision null and create no group. Every turn of the agent is charged as an internal message; estimate it first."
+      },
+      "EstimateEvalRunRequest": {
+        "type": "object",
+        "properties": {
+          "suiteId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "scenarioId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1500
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "published"
+                  ]
+                },
+                {
+                  "type": "string",
+                  "pattern": "^v[1-9]\\d{0,8}$"
+                }
+              ],
+              "description": "draft, published, or an exact version id (v3)."
+            },
+            "minItems": 1,
+            "maxItems": 4
+          }
+        },
+        "required": [
           "versions"
         ],
         "additionalProperties": false,
@@ -5485,7 +5493,10 @@
         "type": "object",
         "properties": {
           "suiteId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "suiteHash": {
             "type": "string"
@@ -6440,6 +6451,34 @@
                     },
                     "waitingMessage": {
                       "type": "string"
+                    },
+                    "escalation": {
+                      "type": "object",
+                      "properties": {
+                        "escalationId": {
+                          "type": "string"
+                        },
+                        "escalationName": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "keepReplying": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "escalationId",
+                        "fields",
+                        "summary",
+                        "keepReplying"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -6452,7 +6491,7 @@
                     "waitingMessage"
                   ],
                   "additionalProperties": false,
-                  "description": "The agent asked a person for help, as it would in production (nobody is notified in a test). `waitingMessage` is what the customer would receive; it is also the text of that turn's agent message, which comes right after. The trial ends here."
+                  "description": "The agent asked a person for help, as it would in production (nobody is notified in a test). `waitingMessage` is what the customer would receive. With `escalation`, records the accepted case category, fields and summary. `keepReplying: true` continues the trial; otherwise it pauses. No real case or notification is created."
                 },
                 {
                   "type": "object",
@@ -6759,6 +6798,690 @@
         ],
         "additionalProperties": false,
         "description": "Which suites run on their own after a publication is confirmed."
+      },
+      "AgentConfigWrite": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Main model. `auto` lets Platica pick it following `modelPriority`, so it follows platform upgrades. A suffix chooses how much the model reasons: `gpt-6.1-terra-high` is `gpt-6.1-terra` with effort `high` (none, minimal, low, medium, high, xhigh or max, among the ones that model accepts). Without a suffix the model uses its default effort. A suffix the model does not accept is refused with `UNSUPPORTED_REASONING_EFFORT`."
+          },
+          "modelPriority": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "speed",
+              "cost",
+              "intelligence"
+            ],
+            "description": "What Platica optimizes for when `model` is `auto`: balanced, speed, cost or intelligence."
+          },
+          "fallbackModels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[^/\\s]+\\/\\S+$"
+            },
+            "description": "Models tried in order when the main model fails, as `provider/model`. The same effort suffix applies: `openai/gpt-6.1-terra-high`. Adding a fallback that is not already stored (compared as exact text) needs a model provider key connected in the workspace, or it is refused with `MODEL_FALLBACKS_REQUIRE_OWN_KEY`: with Platica's models the agent already switches models when one fails. Keeping, removing or reordering stored fallbacks, or emptying the list, is always allowed."
+          },
+          "memory": {
+            "type": "boolean"
+          },
+          "fileAttachments": {
+            "type": "boolean"
+          },
+          "scheduledTasks": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "allowExternalRecipients": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "enabled",
+              "allowExternalRecipients"
+            ],
+            "additionalProperties": false
+          },
+          "multilingual": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "transcription": {
+                "type": "object",
+                "properties": {
+                  "contextPrompt": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "keywords": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\S(?:.*\\S)?$",
+                      "maxLength": 120
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "contextPrompt",
+                  "keywords"
+                ],
+                "additionalProperties": false
+              },
+              "audio": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "when_audio",
+                      "always"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "enabled",
+              "transcription",
+              "audio"
+            ],
+            "additionalProperties": false
+          },
+          "workingMessage": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "trigger": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "toolCallCount",
+                      "toolName",
+                      "any"
+                    ]
+                  },
+                  "minToolCalls": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "toolNames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^\\S(?:.*\\S)?$"
+                    }
+                  },
+                  "match": {
+                    "type": "string",
+                    "enum": [
+                      "exact",
+                      "prefix"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "minToolCalls",
+                  "toolNames",
+                  "match"
+                ],
+                "additionalProperties": false
+              },
+              "message": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fixed",
+                      "ai"
+                    ]
+                  },
+                  "fixedText": {
+                    "type": "string"
+                  },
+                  "aiPrompt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "mode",
+                  "fixedText",
+                  "aiPrompt"
+                ],
+                "additionalProperties": false
+              },
+              "sticker": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "enabled",
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "enabled",
+              "trigger",
+              "message",
+              "sticker"
+            ],
+            "additionalProperties": false
+          },
+          "subagents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "agentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500
+                },
+                "alias": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "delegate",
+                    "assist"
+                  ]
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "delegationCriteria": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "completionCriteria": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "oneWayDelegation": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "agentId",
+                "alias",
+                "mode",
+                "enabled",
+                "description",
+                "delegationCriteria",
+                "completionCriteria",
+                "oneWayDelegation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "assistance": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "escalations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "escalationId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1500
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "escalationId",
+                    "enabled"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 20,
+                "description": "Escalations of the workspace library this agent may use, each on or off."
+              }
+            },
+            "required": [
+              "enabled",
+              "escalations"
+            ],
+            "additionalProperties": false
+          },
+          "schedule": {
+            "type": "object",
+            "properties": {
+              "serviceHours": {
+                "type": "object",
+                "properties": {
+                  "monday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tuesday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "wednesday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "thursday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "friday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "saturday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "sunday": {
+                    "type": "object",
+                    "properties": {
+                      "open": {
+                        "type": "boolean"
+                      },
+                      "start": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "end": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "open",
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "monday",
+                  "tuesday",
+                  "wednesday",
+                  "thursday",
+                  "friday",
+                  "saturday",
+                  "sunday"
+                ],
+                "additionalProperties": false
+              },
+              "outOfServiceBehavior": {
+                "type": "string",
+                "enum": [
+                  "limited",
+                  "outOfService"
+                ]
+              }
+            },
+            "required": [
+              "serviceHours",
+              "outOfServiceBehavior"
+            ],
+            "additionalProperties": false
+          },
+          "guardrails": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "maxItems": 20
+              },
+              "message": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "conversationStrikeThreshold": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "clientStrikeThreshold": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              }
+            },
+            "required": [
+              "enabled",
+              "rules",
+              "message",
+              "conversationStrikeThreshold",
+              "clientStrikeThreshold"
+            ],
+            "additionalProperties": false
+          },
+          "followUp": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "delayMinutes": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "maxConsecutiveMessages": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "messageType": {
+                "type": "string",
+                "enum": [
+                  "automatic",
+                  "customMessage",
+                  "customInstructions"
+                ]
+              },
+              "customMessage": {
+                "type": "string"
+              },
+              "customInstructions": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "enabled",
+              "delayMinutes",
+              "maxConsecutiveMessages",
+              "messageType",
+              "customMessage",
+              "customInstructions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "description",
+          "instructions",
+          "model",
+          "modelPriority",
+          "fallbackModels",
+          "memory",
+          "fileAttachments",
+          "scheduledTasks",
+          "multilingual",
+          "workingMessage",
+          "subagents",
+          "assistance",
+          "schedule",
+          "guardrails",
+          "followUp"
+        ],
+        "additionalProperties": false
       },
       "ScheduledTasksChanges": {
         "type": "object",
@@ -7158,7 +7881,6 @@
             "type": "string",
             "enum": [
               "limited",
-              "queue",
               "outOfService"
             ]
           }

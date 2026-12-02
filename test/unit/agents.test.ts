@@ -9,6 +9,7 @@ import {
   REASONING_EFFORTS,
   ServiceUnavailableError,
   type AgentConfig,
+  type AgentConfigWrite,
   type AgentDeletion,
   type AgentResource,
   type ClientOptions,
@@ -191,7 +192,7 @@ describe("reading agents, versions and publications", () => {
 });
 
 describe("the config is flat (format 3), and the history says who changed it in public terms", () => {
-  const CONFIG: AgentConfig = {
+  const CONFIG: AgentConfigWrite = {
     description: "",
     instructions: "Answer in Spanish.",
     model: "auto",
@@ -240,6 +241,8 @@ describe("the config is flat (format 3), and the history says who changed it in 
     expectTypeOf<AgentConfig["modelPriority"]>().toEqualTypeOf<"balanced" | "speed" | "cost" | "intelligence">();
     expectTypeOf<keyof AgentConfig["assistance"]>().toEqualTypeOf<"enabled" | "escalations">();
     expectTypeOf<keyof AgentConfig["schedule"]>().toEqualTypeOf<"serviceHours" | "outOfServiceBehavior">();
+    expectTypeOf<AgentConfig["schedule"]["outOfServiceBehavior"]>().toEqualTypeOf<"limited" | "queue" | "outOfService">();
+    expectTypeOf<AgentConfigWrite["schedule"]["outOfServiceBehavior"]>().toEqualTypeOf<"limited" | "outOfService">();
     expectTypeOf<Extract<keyof AgentConfig["multilingual"], "responseLanguage">>().toEqualTypeOf<never>();
     expectTypeOf<Extract<keyof AgentConfig, "runtime" | "profile" | "support" | "communication">>().toEqualTypeOf<never>();
   });

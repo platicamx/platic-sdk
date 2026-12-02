@@ -72,6 +72,8 @@ function api(request: SentRequest): Response {
       return ok({ confirmation: "confirmation_123", requiere_autorizacion: false, resumen: "3 recipients" });
     case "listCampaignGoals":
       return ok({ goals: [] });
+    case "getDraft":
+      return ok({ config: { schedule: { serviceHours: {}, outOfServiceBehavior: "queue" } } });
   }
   if (op.statuses[0] === 204) return noContent();
   if (op.paged) return page([]);

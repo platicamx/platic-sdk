@@ -35,7 +35,8 @@ The first public release, published to npm as `platic-sdk`.
   `agents.templateSetup`.
 - `agentTemplates` (`list`, `install`): ready-made agents to install.
 - Evals: `evals.profiles`, `evals.scenarios` and `evals.suites` for the workspace, and `agents.evals` to compare
-  versions, estimate, start, wait for and cancel runs, read trials and run evals on publish.
+  versions, estimate, start, wait for and cancel runs, read trials and run evals on publish. A run tests a whole suite
+  (`suiteId`) or one saved scenario (`scenarioId`).
 
 #### Knowledge and tools
 
@@ -192,7 +193,8 @@ The agent config is flat. Where each old field went:
 | `support.serviceHours`, `support.outOfServiceBehavior` | `schedule`                          |
 
 - `modelPriority` takes `balanced` where it took `reliability`. `multilingual` has no `responseLanguage`. `schedule`
-  is open every day, all day, by default.
+  is open every day, all day, by default. `schedule.outOfServiceBehavior` takes `limited` or `outOfService`: `queue`
+  only comes back when reading an older config, and is written as `limited`.
 
 - Removed from the config: `support.phone`, `support.email`, `support.address`, `assistance.requestTypes`,
   `assistance.waitMessage` (an escalation's `agent.waitMessage` replaces it), `runtime.rag`, `knowledgebaseMode`,
