@@ -16,6 +16,9 @@ import type {
 } from "../core/whatsapp-templates-contract.js";
 import { pathOf, unexpected, type Answered } from "./groups.js";
 
+/** The most pages `list` reads: 10,000 templates at the API's 100 a page, far above what an account has. */
+const MAX_TEMPLATE_PAGES = 100;
+
 /** One value or several, as the API reads them: separated by commas. */
 const listOf = (value: string | readonly string[] | undefined): string | undefined => (typeof value === "string" ? value : value?.length ? value.join(",") : undefined);
 
@@ -38,7 +41,8 @@ export class WhatsAppTemplates {
   constructor(private readonly transport: Transport) {}
 
   /**
-   * Every template of the workspace, and what could not be included (`warnings`). One list, without pagination.
+   * Every template of the workspace, by name, and what could not be included (`warnings`). The API answers them in
+   * pages; `list` reads every page and answers them as one list.
    * `status` and `category` take one value or several; `name` keeps the names that contain it. An invalid filter is
    * `InvalidRequestError` `INVALID_REQUEST` with `issues`.
    *
@@ -49,11 +53,23 @@ export class WhatsAppTemplates {
    * When no account could be read it throws the first one's error, with every account in `details.wabaErrors`.
    */
   async list(params: ListWhatsAppTemplatesParams = {}, options: CallOptions = {}): Promise<WhatsAppTemplateList> {
-    const query = { status: listOf(params.status), category: listOf(params.category), name: params.name, channelId: params.channelId };
-    const answer = await this.transport.call("listWhatsAppTemplates", { query }, options);
-    const at = { operation: "listWhatsAppTemplates" as const, path: pathOf("listWhatsAppTemplates"), status: answer.status, attempts: answer.attempts };
-    if (!Array.isArray(answer.data)) throw unexpected(at, "the answer has no templates");
-    return { templates: answer.data, warnings: warningsOf(answer.body) };
+    const filters = { status: listOf(params.status), category: listOf(params.category), name: params.name, channelId: params.channelId };
+    const templates: WhatsAppTemplateList["templates"] = [];
+    const warnings = new Map<string, WhatsAppTemplateListWarning>();
+    let pageToken: string | undefined;
+    for (let page = 0; ; page++) {
+      const answer = await this.transport.call("listWhatsAppTemplates", { query: { ...filters, pageToken } }, options);
+      const at = { operation: "listWhatsAppTemplates" as const, path: pathOf("listWhatsAppTemplates"), status: answer.status, attempts: answer.attempts };
+      if (!Array.isArray(answer.data)) throw unexpected(at, "the answer has no templates");
+      templates.push(...answer.data);
+      // Each page repeats the accounts it could not read: one warning each.
+      for (const warning of warningsOf(answer.body)) warnings.set(`${warning.code}\u0000${warning.wabaId ?? ""}`, warning);
+      const next = (answer.body as { nextPageToken?: unknown } | null)?.nextPageToken;
+      if (typeof next !== "string" || next === "") break;
+      if (page + 1 >= MAX_TEMPLATE_PAGES) throw unexpected(at, `the list did not end after ${MAX_TEMPLATE_PAGES} pages`);
+      pageToken = next;
+    }
+    return { templates, warnings: [...warnings.values()] };
   }
 
   /**

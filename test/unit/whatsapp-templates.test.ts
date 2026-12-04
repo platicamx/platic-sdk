@@ -90,6 +90,41 @@ describe("templates.list and get", () => {
     expect(error.details.wabaErrors).toEqual([limited]);
   });
 
+  it("list reads every page, with the same filters, and answers one list with each warning once", async () => {
+    const expired = { wabaId: "waba_2", code: "WHATSAPP_TOKEN_INVALID", message: "Reconnect the account in Platica and try again.", status: 409 };
+    const { fetch, sent } = fakeFetch(
+      json(200, { status: "success", data: [template("a"), template("b")], nextPageToken: "page-2", warnings: [expired] }),
+      json(200, { status: "success", data: [template("c")], nextPageToken: "page-3", warnings: [expired] }),
+      json(200, { status: "success", data: [template("d")], nextPageToken: null, warnings: [expired] }),
+    );
+    const list = await client(fetch).whatsapp.templates.list({ status: "APPROVED", channelId: "wb-1" });
+    expect(list.templates.map((item) => item.name)).toEqual(["a", "b", "c", "d"]);
+    expect(list.warnings).toEqual([expired]);
+    expect(sent.map((request) => Object.fromEntries(request.url.searchParams))).toEqual([
+      { status: "APPROVED", channelId: "wb-1" },
+      { status: "APPROVED", channelId: "wb-1", pageToken: "page-2" },
+      { status: "APPROVED", channelId: "wb-1", pageToken: "page-3" },
+    ]);
+  });
+
+  it("list stops at the first page when the API answers no nextPageToken (as it did before pages)", async () => {
+    const { fetch, sent } = fakeFetch(ok([template("a")]));
+    await expect(client(fetch).whatsapp.templates.list()).resolves.toEqual({ templates: [template("a")], warnings: [] });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("list passes on the error of a later page instead of answering part of the list", async () => {
+    const { fetch } = fakeFetch(json(200, { status: "success", data: [template("a")], nextPageToken: "page-2" }), fail(400, "INVALID_REQUEST", "Invalid pageToken"));
+    await expect(client(fetch, { maxRetries: 0 }).whatsapp.templates.list()).rejects.toBeInstanceOf(InvalidRequestError);
+  });
+
+  it("list gives up with UNEXPECTED_RESPONSE when the pages never end", async () => {
+    const endless = Array.from({ length: 100 }, (_, index) => json(200, { status: "success", data: [], nextPageToken: `page-${index + 2}` }));
+    const { fetch, sent } = fakeFetch(...endless);
+    await expect(client(fetch).whatsapp.templates.list()).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
+    expect(sent).toHaveLength(100);
+  });
+
   it("list answered in the old shape, grouped by workspace, is UNEXPECTED_RESPONSE", async () => {
     const grouped = fakeFetch(json(200, { workspaces: [{ id: "ws1", name: "Main", templates: [] }] }));
     await expect(client(grouped.fetch).whatsapp.templates.list()).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
