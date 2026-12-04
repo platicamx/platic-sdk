@@ -4516,7 +4516,7 @@
               "received",
               null
             ],
-            "description": "Delivery state, as the inbox shows it. Incoming messages are `received`. Outgoing ones are `pending` (not handed to the provider yet, or waiting to retry), `sent`, `delivered`, `read` or `failed` (see `deliveryError`). A late failure never undoes a delivery; a reply sent in parts is `pending` while a part waits to retry and `failed` once Platica gives up on one. `read` comes from WhatsApp read receipts, when the contact has them on, and from email opens. WhatsApp templates sent through MessageBird stay `delivered` from the moment they are sent. `null` when nothing was recorded."
+            "description": "Delivery state. Incoming messages are `received`. Outgoing ones are `pending` (not handed to the provider yet, or waiting to retry), `sent`, `delivered`, `read` or `failed` (see `deliveryError`). A late failure never undoes a delivery; a reply sent in parts is `pending` while a part waits to retry, and `failed` once Platica gives up on a part only if no part was delivered. `read` comes from the read receipts of WhatsApp (when the contact has them on), Messenger and Instagram, and from email opens tracked by the provider. WhatsApp templates sent through MessageBird stay `delivered` from the moment they are sent. `null` when nothing was recorded."
           },
           "direction": {
             "type": [
@@ -4554,7 +4554,7 @@
               "string",
               "null"
             ],
-            "description": "ID the provider gave the message (a WhatsApp `wamid.…`, a Messenger `m_…`), when known. The one to match against the provider's own webhooks and reports."
+            "description": "ID the provider gave the message (a WhatsApp `wamid.…`, a Messenger `m_…`, an Instagram `aWdf…`), when known. The one to match against the provider's own webhooks and reports."
           },
           "template": {
             "$ref": "#/components/schemas/MessageTemplate",
@@ -6017,7 +6017,7 @@
               "string",
               "null"
             ],
-            "description": "Reason in the provider's words, when it gave one."
+            "description": "Why the message failed, as recorded: the provider's explanation when it gave one, or Platica's."
           }
         }
       },
