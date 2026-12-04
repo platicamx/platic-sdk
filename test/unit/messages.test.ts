@@ -115,6 +115,16 @@ describe("messages.send and sendTemplate", () => {
     });
   });
 
+  it("sendTemplate with conversation posts only the conversation and the template, and answers where it went", async () => {
+    const answer = { ...SENT, kind: "template", status: "sent", conversationId: "conv-nueva", newConversation: true };
+    const { fetch, sent } = fakeFetch(json(200, answer));
+    const result = await client(fetch).messages.sendTemplate({ conversation: "conv-1", template: { name: "aviso", language: "es_MX", params: ["Ana"] } });
+    expect(calls(sent)).toEqual(["POST /v1/messages/template"]);
+    expect(sent[0]!.body).toEqual({ conversation: "conv-1", template: { name: "aviso", language: "es_MX", params: ["Ana"] } });
+    expect(result.conversationId).toBe("conv-nueva");
+    expect(result.newConversation).toBe(true);
+  });
+
   it("a template that does not fit its configuration is InvalidRequestError with issues by path, not details.errors by field", async () => {
     const { fetch } = fakeFetch(
       fail(400, "INVALID_REQUEST", "WhatsAppTemplate payload is incompatible with template configuration", {

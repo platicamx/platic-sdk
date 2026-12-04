@@ -31,6 +31,20 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Added
 
+- `messages.sendTemplate({ conversation, template })` sends the template in that conversation: the channel, the phone
+  and the contact come from it, it keeps the conversation's agent and it goes out now. `channelId` and
+  `conversationId` are optional and, when sent, must be the conversation's (`CONVERSATION_MISMATCH`); `delay`,
+  `scheduleTime`, `responderAgentId`, `client` and `campaignId` are not accepted with it. A finished conversation sends
+  it in the contact's active conversation on that channel, or opens a new one. The parameters are the new
+  `SendTemplateToConversationParams`; `SendTemplateMessageParams` keeps the send to a phone as before.
+- `SentMessage.conversationId` (the conversation the template went to) and `SentMessage.newConversation` (`true` when
+  it opened a new conversation). A send to a phone returns them too, as `null` while the message is queued,
+  delayed or scheduled (the conversation is chosen when it goes out).
+- `whatsapp.templates.list({ channelId })` and `whatsapp.templates.get(name, { channelId })`: only the templates of
+  that WhatsApp channel's account, the ones its number can send.
+- New codes in `MESSAGING_ERROR_STATUS`: `TEMPLATE_CHANNEL_UNSUPPORTED` (422, the conversation is not WhatsApp),
+  `CONVERSATION_SPAM` (409), `CONVERSATION_MISMATCH` (400), `CONVERSATION_NO_PHONE` (422) and
+  `CONVERSATION_NOT_WRITABLE` (403, the contact's active conversation belongs to someone else).
 - Message fields `deliveryError` (`{ code, message }` of a failed delivery), `template` (the WhatsApp template as the
   contact received it), `transcription` (of a voice note) and `location`; `caption` on each attachment.
 - `blockedByCases` in the V2 bulk `archive` result, already in the API's contract.

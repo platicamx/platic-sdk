@@ -771,16 +771,16 @@ const cases: Record<OperationId, Case> = {
 
   // --- templates ---
   listWhatsAppTemplates: {
-    call: (p) => p.whatsapp.templates.list({ status: ["APPROVED", "PAUSED"], category: "UTILITY", name: "pedido" }),
+    call: (p) => p.whatsapp.templates.list({ status: ["APPROVED", "PAUSED"], category: "UTILITY", name: "pedido", channelId: "wb-1" }),
     path: "/v1/whatsapp/templates",
-    query: { status: "APPROVED,PAUSED", category: "UTILITY", name: "pedido" },
+    query: { status: "APPROVED,PAUSED", category: "UTILITY", name: "pedido", channelId: "wb-1" },
     answer: json(200, { status: "success", data: [TEMPLATE] }),
     result: { templates: [TEMPLATE], warnings: [] },
   },
   getWhatsAppTemplate: {
-    call: (p) => p.whatsapp.templates.get(templateName, { workspace: "ws2", language: "en_US", wabaId: "waba 1" }),
+    call: (p) => p.whatsapp.templates.get(templateName, { workspace: "ws2", language: "en_US", wabaId: "waba 1", channelId: "wb-1" }),
     path: `/v1/whatsapp/templates/${enc(templateName)}`,
-    query: { workspace: "ws2", language: "en_US", wabaId: "waba 1" },
+    query: { workspace: "ws2", language: "en_US", wabaId: "waba 1", channelId: "wb-1" },
     answer: ok({ ...TEMPLATE, wabaId: "waba 1", languages: ["en_US", "es_MX"], workspaceId: "ws2" }),
     result: { ...TEMPLATE, wabaId: "waba 1", languages: ["en_US", "es_MX"], workspaceId: "ws2" },
   },

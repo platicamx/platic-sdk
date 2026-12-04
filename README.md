@@ -438,6 +438,22 @@ answers `InvalidConfigError` `SERVICE_WINDOW_CLOSED`. `delay` or `scheduleTime` 
 what is waiting. `template.api_example` is a ready `template` filled with the template's examples: replace the values
 and send it.
 
+To reactivate a WhatsApp conversation that already exists (its 24-hour window is closed), send the template with
+`conversation`, the conversation's id: the channel, the phone and the contact come from it, and it keeps its agent.
+
+```ts
+const sent = await platic.messages.sendTemplate({
+  conversation: "conversation-id",
+  template: { name: "order_update", language: "en_US", params: ["1001"] },
+});
+sent.conversationId; // where it went: a finished conversation sends it in the contact's active one, or a new one
+sent.newConversation; // true when it opened a new conversation
+```
+
+It goes out now (no `delay`, `scheduleTime`, `responderAgentId`, `client` or `campaignId`). Only WhatsApp
+conversations take templates (`TEMPLATE_CHANNEL_UNSUPPORTED`), and one marked as spam is `CONVERSATION_SPAM`.
+`whatsapp.templates.list({ channelId })` lists only the templates that conversation's number can send.
+
 Meta keeps one template per name and language. `whatsapp.templates.get`, `whatsapp.templates.analytics`, `messages.sendTemplate` and
 campaigns take `language` to pick the version; without it they take the only one, or an `APPROVED` one before any
 other, then the lowest language code. `whatsapp.templates.get` answers the version's `wabaId` and every `languages` the name

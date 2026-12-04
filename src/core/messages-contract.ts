@@ -117,6 +117,8 @@ export interface TemplateMessage {
 
 /** What `messages.sendTemplate` sends: a WhatsApp template, which may open a conversation outside the 24-hour window. */
 export interface SendTemplateMessageParams extends MessageSchedule {
+  /** Not used in this mode: to send in an existing conversation, see `SendTemplateToConversationParams`. */
+  conversation?: undefined;
   channelId: string;
   /** The contact's phone number. */
   conversationId: string;
@@ -125,6 +127,32 @@ export interface SendTemplateMessageParams extends MessageSchedule {
   responderAgentId?: string | null;
   client?: MessageClient;
   campaignId?: string;
+}
+
+/**
+ * `messages.sendTemplate` in a conversation that already exists, as the inbox's template button sends it: the channel,
+ * the phone and the contact come from the conversation, it keeps the conversation's agent and goes out now. A finished
+ * conversation sends it in the contact's active one on that channel, or opens a new one (`newConversation`). Only
+ * WhatsApp conversations (`TEMPLATE_CHANNEL_UNSUPPORTED`); one marked as spam is `CONVERSATION_SPAM`.
+ */
+export interface SendTemplateToConversationParams {
+  /** The conversation's document id (`id` of `conversations.list`). */
+  conversation: string;
+  /** Optional; when sent, it must be the conversation's (`CONVERSATION_MISMATCH`). */
+  channelId?: string;
+  /** Optional, the contact's phone; when sent, it must be the conversation's (`CONVERSATION_MISMATCH`). */
+  conversationId?: string;
+  template: TemplateMessage;
+  /** Not accepted with `conversation`: the conversation keeps its agent. */
+  responderAgentId?: undefined;
+  /** Not accepted with `conversation`. */
+  client?: undefined;
+  /** Not accepted with `conversation`: it is not a campaign send. */
+  campaignId?: undefined;
+  /** Not accepted with `conversation`: it goes out now. */
+  delay?: undefined;
+  /** Not accepted with `conversation`: it goes out now. */
+  scheduleTime?: undefined;
 }
 
 /** The email itself: at least one of `text` and `html`. With only one, Platic writes the other from it. */
@@ -214,6 +242,14 @@ export interface SentMessage {
   executeAt?: string;
   delayMs?: number;
   scheduledTime?: string;
+  /**
+   * `messages.sendTemplate`: the conversation the template went to. With `conversation` it is not the one sent when that
+   * one was finished: then it is the contact's active one on the channel, or a new one. Null while a send to a phone is
+   * queued, delayed or scheduled (the conversation is chosen when it goes out).
+   */
+  conversationId?: string | null;
+  /** `messages.sendTemplate`: true when the template opened a new conversation; null when `conversationId` is. */
+  newConversation?: boolean | null;
 }
 
 /** Where a scheduled message is. `creating`, `delayed`, `scheduled` and `processing` are pending. */
