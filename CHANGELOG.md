@@ -7,27 +7,19 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
+Send a WhatsApp template in a conversation that already exists, the way the inbox's template button does. It is the
+way to write to a contact again once their 24-hour window has closed, without knowing the channel or the phone. It
+also brings V2 conversation messages up to the API's current contract; two type changes there are breaking (see
+Breaking). Code written against 0.7 that does not use those types keeps working as it is.
+
 ### Breaking
 
 - `ConversationMessage.deliveryStatus` is now a union of `pending`, `sent`, `delivered`, `read`, `failed`, `received`
   and `null` instead of `string | null`: a `switch` or comparison against another string no longer type-checks.
 - `MessageAttachment.caption` is required (`string | null`): code that builds an attachment object by hand, such as a
   test fixture, must set it.
-
-### Changed
-
-- V2 conversation messages follow the updated contract (`openapi/conversations-v2.json`):
-  - `deliveryStatus` comes by default and is one of `pending`, `sent`, `delivered`, `read`, `failed` or `received`.
-    Outgoing WhatsApp messages now report `delivered` and `read`, which used to stay at `sent`, and Messenger and
-    Instagram messages report `read` from their read receipts. A WhatsApp template sent through Meta starts at `sent`
-    once Platica's app is deployed with this change; templates sent before, and those sent through MessageBird, stay
-    `delivered`. One that Meta rejects reports `failed` with its reason in `deliveryError`.
-  - `contentType` adds `sticker`, `location` and `template`. A message with a file takes the file's kind, and `content`
-    is only what the person wrote (a caption, never the text Platica keeps for the agent).
-  - Messages whose text looks like JSON (a contact answering `1`) are listed again.
-  - `providerMessageId` is filled for incoming WhatsApp, Messenger and Instagram messages, templates sent through Meta
-    and replies sent in parts.
-  - An agent's voice reply reports the text it said as `content`.
 
 ### Added
 
@@ -42,12 +34,34 @@ All notable changes to this project are documented in this file. The format is b
   delayed or scheduled (the conversation is chosen when it goes out).
 - `whatsapp.templates.list({ channelId })` and `whatsapp.templates.get(name, { channelId })`: only the templates of
   that WhatsApp channel's account, the ones its number can send.
-- New codes in `MESSAGING_ERROR_STATUS`: `TEMPLATE_CHANNEL_UNSUPPORTED` (422, the conversation is not WhatsApp),
-  `CONVERSATION_SPAM` (409), `CONVERSATION_MISMATCH` (400), `CONVERSATION_NO_PHONE` (422) and
-  `CONVERSATION_NOT_WRITABLE` (403, the contact's active conversation belongs to someone else).
+- New codes in `MESSAGING_ERROR_STATUS`, with the class each is thrown as: `CONVERSATION_MISMATCH` (400,
+  `InvalidRequestError`), `CONVERSATION_NOT_WRITABLE` (403, `PermissionDeniedError`: the contact's active conversation
+  on that channel belongs to someone else), `CONVERSATION_SPAM` (409, `ConflictError`), and
+  `TEMPLATE_CHANNEL_UNSUPPORTED` (the conversation is not WhatsApp) and `CONVERSATION_NO_PHONE` (its contact has no
+  phone number), both 422, `InvalidConfigError`.
 - Message fields `deliveryError` (`{ code, message }` of a failed delivery), `template` (the WhatsApp template as the
   contact received it), `transcription` (of a voice note) and `location`; `caption` on each attachment.
 - `blockedByCases` in the V2 bulk `archive` result, already in the API's contract.
+
+### Changed
+
+- `whatsapp.templates.list()` reads every page now that the API answers the template list in pages of up to 100
+  (by name). It still returns every template as one list, with each warning once, so code written against 0.7 keeps
+  working; a page that fails throws instead of returning part of the list. It asks for pages of 100 (`limit`), and a
+  `nextPageToken` the API answers twice, or a list that does not end after 100 pages, is `UNEXPECTED_RESPONSE`.
+  `timeoutMs` and `maxRetries` apply to each page; `signal` is the only bound on the whole list.
+- V2 conversation messages follow the updated contract (`openapi/conversations-v2.json`):
+  - `deliveryStatus` comes by default and is one of `pending`, `sent`, `delivered`, `read`, `failed` or `received`.
+    Outgoing WhatsApp messages now report `delivered` and `read`, which used to stay at `sent`, and Messenger and
+    Instagram messages report `read` from their read receipts. A WhatsApp template sent through Meta starts at `sent`
+    once Platica's app is deployed with this change; templates sent before, and those sent through MessageBird, stay
+    `delivered`. One that Meta rejects reports `failed` with its reason in `deliveryError`.
+  - `contentType` adds `sticker`, `location` and `template`. A message with a file takes the file's kind, and `content`
+    is only what the person wrote (a caption, never the text Platica keeps for the agent).
+  - Messages whose text looks like JSON (a contact answering `1`) are listed again.
+  - `providerMessageId` is filled for incoming WhatsApp, Messenger and Instagram messages, templates sent through Meta
+    and replies sent in parts.
+  - An agent's voice reply reports the text it said as `content`.
 
 ## [0.7.0] - 2026-12-02
 
@@ -291,5 +305,6 @@ The agent config is flat. Where each old field went:
 - A validation error is always `details.issues`, each `{ path: [...], message, code? }`; it was `details.errors` with
   a dotted `field` for template sends.
 
-[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/platicamx/platic-sdk/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/platicamx/platic-sdk/releases/tag/v0.7.0
