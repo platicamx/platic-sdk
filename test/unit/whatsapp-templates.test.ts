@@ -19,6 +19,7 @@ import {
   type WhatsAppTemplateWrite,
   type UpdateWhatsAppTemplateParams,
 } from "../../src/index.js";
+import { operations } from "../../src/core/operations.js";
 import { calls, dropped, fail, failWith, fakeFetch, json, ok } from "./fake-fetch.js";
 
 const client = (fetchImpl: typeof fetch, options: Partial<ClientOptions> = {}) =>
@@ -46,7 +47,7 @@ describe("templates.list and get", () => {
     expectTypeOf(list.warnings).toEqualTypeOf<WhatsAppTemplateListWarning[]>();
     expect(list).toEqual({ templates: [], warnings: [warning] });
     expect(calls(sent)).toEqual(["GET /v1/whatsapp/templates"]);
-    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({});
+    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({ limit: "100" });
   });
 
   it("list sends status and category as one value or several, comma separated, and name as it is", async () => {
@@ -56,9 +57,9 @@ describe("templates.list and get", () => {
     await platic.whatsapp.templates.list({ status: "approved", category: "AUTHENTICATION" });
     await platic.whatsapp.templates.list({ status: [], category: [] });
     expect(sent.map((request) => Object.fromEntries(request.url.searchParams))).toEqual([
-      { status: "APPROVED,PAUSED", category: "MARKETING,UTILITY", name: "pedido" },
-      { status: "approved", category: "AUTHENTICATION" },
-      {},
+      { status: "APPROVED,PAUSED", category: "MARKETING,UTILITY", name: "pedido", limit: "100" },
+      { status: "approved", category: "AUTHENTICATION", limit: "100" },
+      { limit: "100" },
     ]);
   });
 
@@ -101,9 +102,9 @@ describe("templates.list and get", () => {
     expect(list.templates.map((item) => item.name)).toEqual(["a", "b", "c", "d"]);
     expect(list.warnings).toEqual([expired]);
     expect(sent.map((request) => Object.fromEntries(request.url.searchParams))).toEqual([
-      { status: "APPROVED", channelId: "wb-1" },
-      { status: "APPROVED", channelId: "wb-1", pageToken: "page-2" },
-      { status: "APPROVED", channelId: "wb-1", pageToken: "page-3" },
+      { status: "APPROVED", channelId: "wb-1", limit: "100" },
+      { status: "APPROVED", channelId: "wb-1", limit: "100", pageToken: "page-2" },
+      { status: "APPROVED", channelId: "wb-1", limit: "100", pageToken: "page-3" },
     ]);
   });
 
@@ -123,6 +124,24 @@ describe("templates.list and get", () => {
     const { fetch, sent } = fakeFetch(...endless);
     await expect(client(fetch).whatsapp.templates.list()).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE" });
     expect(sent).toHaveLength(100);
+  });
+
+  it("list stops with UNEXPECTED_RESPONSE when the API answers a nextPageToken it already gave", async () => {
+    const { fetch, sent } = fakeFetch(
+      json(200, { status: "success", data: [template("a")], nextPageToken: "page-2" }),
+      json(200, { status: "success", data: [template("b")], nextPageToken: "page-3" }),
+      json(200, { status: "success", data: [template("c")], nextPageToken: "page-2" }),
+    );
+    await expect(client(fetch).whatsapp.templates.list()).rejects.toMatchObject({ code: "UNEXPECTED_RESPONSE", message: expect.stringMatching(/same nextPageToken twice/) });
+    expect(sent).toHaveLength(3);
+  });
+
+  it("list asks for the largest page and the operation is declared paged, so limit is not dropped", async () => {
+    const { fetch, sent } = fakeFetch(ok([]));
+    await client(fetch).whatsapp.templates.list();
+    expect(sent[0]!.url.searchParams.get("limit")).toBe("100");
+    expect(operations.listWhatsAppTemplates.paged).toBe(true);
+    expect(operations.listWhatsAppTemplates.query.map((key) => key.name)).toContain("limit");
   });
 
   it("list answered in the old shape, grouped by workspace, is UNEXPECTED_RESPONSE", async () => {
