@@ -489,7 +489,8 @@ export class PlaticApiError extends PlaticError {
  * the client's `workspace` option by a credential that covers several workspaces (`details.available` lists them;
  * contacts: `clients.get` and `clients.delete` too). `INVALID_SCHEDULE` is a `delay` out of range or a `scheduleTime`
  * that is invalid, past or over 30 days ahead (`issues` names `delay` or `scheduleTime`), and `INVALID_PHONE_NUMBER` a
- * phone number the API cannot use.
+ * phone number the API cannot use. A template sent with `conversation` and a `channelId` or `conversationId` that is
+ * not the conversation's is `CONVERSATION_MISMATCH` (`issues` names each).
  * Custom fields also answer `CUSTOM_FIELD_LIMIT_REACHED` (`details.limit`, 25 active fields). V2 conversations answer
  * `INVALID_FIELD` and `INVALID_INCLUDE` (`allowed` lists the valid values), `INVALID_FILTER` and `INVALID_CURSOR` (a
  * `pageToken` that belongs to another query, other filters or another credential).
@@ -517,9 +518,11 @@ export class AuthenticationError extends PlaticApiError {
   override name = "AuthenticationError";
 }
 /**
- * 403: the credential is valid but may not do this (role, module, owner of the agent, a file you cannot see), or
- * `INSUFFICIENT_SCOPE`: an OAuth token without the scope the operation needs (`requiredScope`; re-authorize asking for
- * it).
+ * 403: the credential is valid but may not do this (role, module, owner of the agent, a file you cannot see, a
+ * conversation it can only read), or `INSUFFICIENT_SCOPE`: an OAuth token without the scope the operation needs
+ * (`requiredScope`; re-authorize asking for it). In messages, `CONVERSATION_NOT_WRITABLE`: a template for a contact whose
+ * conversation on that channel belongs to someone else (sent with `conversation`, a finished one whose contact's active
+ * conversation does; `details.conversationId`).
  */
 export class PermissionDeniedError extends PlaticApiError {
   override name = "PermissionDeniedError";
@@ -561,6 +564,7 @@ export class GoneError extends NotFoundError {
  * (`details.status`) and the WhatsApp account errors (`WHATSAPP_TOKEN_INVALID`, `WHATSAPP_PERMISSION_DENIED`,
  * `WHATSAPP_ACCOUNT_RESTRICTED`), and in agent templates `AGENT_TEMPLATE_UNAVAILABLE`,
  * `AGENT_TEMPLATE_SETUP_INCOMPLETE` and `AGENT_TEMPLATE_SETUP_CLOSED` (`details.status`), in contacts and messages `MULTIPLE_CONTACTS_MATCH` (`details.clientIds`), `CONTACT_BLOCKED`, `CONTACT_INVALID`,
+ * `CONVERSATION_SPAM` (a template sent with `conversation` to one marked as spam),
  * `MULTIPLE_CONVERSATIONS_MATCH`, `CHANNEL_MISMATCH`, `AMBIGUOUS_CHANNEL`, the scheduled message ones
  * (`SCHEDULE_NOT_RESCHEDULABLE` and `SCHEDULE_NOT_CANCELLABLE` with `details.status`, `LEGACY_SCHEDULE_NOT_RESCHEDULABLE`,
  * `SCHEDULE_VERSION_CONFLICT`, `LEGACY_TASK_ALREADY_DISPATCHED`) and the email ones (`EMAIL_CHANNEL_UNAVAILABLE`,
@@ -620,7 +624,9 @@ export class PreconditionFailedError extends PlaticApiError {
  * the files 422s (`ACTIVATION_POLICY_MISMATCH`, `CONTENT_REQUIRES_DOWNLOAD`, `SOURCE_LIMIT_EXCEEDED`,
  * `INVALID_CONTENT_TYPE`), and `INVALID_ESCALATION` (connecting an escalation that does not exist or is archived;
  * `escalations`), and in messages `SERVICE_WINDOW_CLOSED` (the contact's 24-hour window is closed: send a template),
- * `CONVERSATION_PHONE_MISSING`, `UNSUPPORTED_MESSAGE_TYPE`, `EMAIL_REJECTED` and `POST_CONVERSATION`, and
+ * `CONVERSATION_PHONE_MISSING`, `UNSUPPORTED_MESSAGE_TYPE`, `EMAIL_REJECTED` and `POST_CONVERSATION`, and for a
+ * template sent with `conversation` `TEMPLATE_CHANNEL_UNSUPPORTED` (not a WhatsApp conversation) and
+ * `CONVERSATION_NO_PHONE` (the conversation's contact has no phone number), and
  * `TAG_NOT_FOUND` of a conversation (`invalidTags`, `availableTags`), and in V2 conversation actions `UNKNOWN_TAG`
  * (`unknownTags`, `availableTags`), `TOO_MANY_TAGS`, `INVALID_ASSIGNEE` (`invalidAssigneeIds`) and
  * `TOO_MANY_ASSIGNEES`. Saving an agent's config (creating an agent or a subagent, changing, replacing or

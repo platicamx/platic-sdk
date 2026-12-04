@@ -773,7 +773,7 @@ const cases: Record<OperationId, Case> = {
   listWhatsAppTemplates: {
     call: (p) => p.whatsapp.templates.list({ status: ["APPROVED", "PAUSED"], category: "UTILITY", name: "pedido", channelId: "wb-1" }),
     path: "/v1/whatsapp/templates",
-    query: { status: "APPROVED,PAUSED", category: "UTILITY", name: "pedido", channelId: "wb-1" },
+    query: { status: "APPROVED,PAUSED", category: "UTILITY", name: "pedido", channelId: "wb-1", limit: "100" },
     answer: json(200, { status: "success", data: [TEMPLATE] }),
     result: { templates: [TEMPLATE], warnings: [] },
   },

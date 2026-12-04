@@ -51,9 +51,15 @@ export class Messages {
    * sends it: the channel, the phone and the contact come from the conversation, it keeps its agent and goes out now
    * (no `responderAgentId`, `client`, `campaignId`, `delay` or `scheduleTime`). The answer's `conversationId` says where
    * it went: a finished conversation sends it in the contact's active one on that channel, or opens a new one
-   * (`newConversation: true`). Only WhatsApp conversations (`TEMPLATE_CHANNEL_UNSUPPORTED`); spam is `CONVERSATION_SPAM`.
-   * A conversation the credential cannot see is `NotFoundError` `CONVERSATION_NOT_FOUND`, and one it can only read is
-   * `ForbiddenError`.
+   * (`newConversation: true`). A `channelId` or `conversationId` that is not the conversation's is
+   * `InvalidRequestError` `CONVERSATION_MISMATCH` (400, with `issues`: send only `conversation`). A conversation that
+   * is not WhatsApp is `InvalidConfigError` `TEMPLATE_CHANNEL_UNSUPPORTED` (422), one whose contact has no phone number
+   * `CONVERSATION_NO_PHONE` (422), and a comment post `POST_CONVERSATION` (422). One marked as spam is `ConflictError`
+   * `CONVERSATION_SPAM` (409): take it out of spam first. One the credential cannot see is `NotFoundError`
+   * `CONVERSATION_NOT_FOUND`, and one it can only read is `PermissionDeniedError`. So is `CONVERSATION_NOT_WRITABLE`
+   * (403): the conversation is finished and the contact's active conversation on that channel belongs to someone else
+   * (`details.conversationId`). Sent to a phone, a contact whose conversation on that channel belongs to someone else
+   * is `PermissionDeniedError` `CONVERSATION_NOT_WRITABLE` too.
    */
   async sendTemplate(params: SendTemplateMessageParams | SendTemplateToConversationParams, options: CallOptions = {}): Promise<SentMessage> {
     return this.transport.data("sendTemplateMessage", { body: params }, options);

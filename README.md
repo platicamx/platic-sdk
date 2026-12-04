@@ -451,13 +451,16 @@ sent.newConversation; // true when it opened a new conversation
 ```
 
 It goes out now (no `delay`, `scheduleTime`, `responderAgentId`, `client` or `campaignId`). Only WhatsApp
-conversations take templates (`TEMPLATE_CHANNEL_UNSUPPORTED`), and one marked as spam is `CONVERSATION_SPAM`.
+conversations take templates (`InvalidConfigError` `TEMPLATE_CHANNEL_UNSUPPORTED`), and one marked as spam is
+`ConflictError` `CONVERSATION_SPAM`. When the contact's active conversation on that channel belongs to someone else it
+is `PermissionDeniedError` `CONVERSATION_NOT_WRITABLE`.
 `whatsapp.templates.list({ channelId })` lists only the templates that conversation's number can send.
 
 Meta keeps one template per name and language. `whatsapp.templates.get`, `whatsapp.templates.analytics`, `messages.sendTemplate` and
 campaigns take `language` to pick the version; without it they take the only one, or an `APPROVED` one before any
 other, then the lowest language code. `whatsapp.templates.get` answers the version's `wabaId` and every `languages` the name
-has. `whatsapp.templates.list` filters by `status` and `category` (one or several) and by `name` (contains), and returns
+has. `whatsapp.templates.list` reads every page of 100 (`timeoutMs` and `maxRetries` apply to each page, `signal` to
+the whole list), filters by `status` and `category` (one or several) and by `name` (contains), and returns
 `{ templates, warnings }`: a WhatsApp account that could not be read, or a workspace without one, is in `warnings`
 (`code`, `message`, `wabaId`) instead of hiding the others; when no account could be read it throws, with each one in
 `error.details.wabaErrors`. `whatsapp.templates.analytics` reads sends, deliveries, reads, clicks and cost of a version, in total and per day.

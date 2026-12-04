@@ -16,7 +16,9 @@ import type {
 } from "../core/whatsapp-templates-contract.js";
 import { pathOf, unexpected, type Answered } from "./groups.js";
 
-/** The most pages `list` reads: 10,000 templates at the API's 100 a page, far above what an account has. */
+/** The page size `list` asks for: the most the API answers in one page. */
+const TEMPLATE_PAGE_SIZE = 100;
+/** The most pages `list` reads: 10,000 templates at `TEMPLATE_PAGE_SIZE` a page, far above what an account has. */
 const MAX_TEMPLATE_PAGES = 100;
 
 /** One value or several, as the API reads them: separated by commas. */
@@ -51,22 +53,29 @@ export class WhatsAppTemplates {
    * (`WHATSAPP_TOKEN_INVALID`, `RATE_LIMITED`, `UPSTREAM_ERROR`…). A workspace without a WhatsApp Business account
    * answers no templates and the warning `WABA_NOT_FOUND`. Check `warnings` before taking `templates` as complete.
    * When no account could be read it throws the first one's error, with every account in `details.wabaErrors`.
+   *
+   * It asks for pages of 100. `timeoutMs` and `maxRetries` apply to each page, not to the whole list: `signal` is the
+   * only bound on the whole list. A page that fails throws, without the templates already read. A `nextPageToken`
+   * the API answers twice, or a list that does not end after 100 pages, is `PlaticApiError` `UNEXPECTED_RESPONSE`.
    */
   async list(params: ListWhatsAppTemplatesParams = {}, options: CallOptions = {}): Promise<WhatsAppTemplateList> {
     const filters = { status: listOf(params.status), category: listOf(params.category), name: params.name, channelId: params.channelId };
     const templates: WhatsAppTemplateList["templates"] = [];
     const warnings = new Map<string, WhatsAppTemplateListWarning>();
+    const seen = new Set<string>();
     let pageToken: string | undefined;
-    for (let page = 0; ; page++) {
-      const answer = await this.transport.call("listWhatsAppTemplates", { query: { ...filters, pageToken } }, options);
+    for (let page = 1; ; page++) {
+      const answer = await this.transport.call("listWhatsAppTemplates", { query: { ...filters, limit: TEMPLATE_PAGE_SIZE, pageToken } }, options);
       const at = { operation: "listWhatsAppTemplates" as const, path: pathOf("listWhatsAppTemplates"), status: answer.status, attempts: answer.attempts };
       if (!Array.isArray(answer.data)) throw unexpected(at, "the answer has no templates");
       templates.push(...answer.data);
       // Each page repeats the accounts it could not read: one warning each.
       for (const warning of warningsOf(answer.body)) warnings.set(`${warning.code}\u0000${warning.wabaId ?? ""}`, warning);
-      const next = (answer.body as { nextPageToken?: unknown } | null)?.nextPageToken;
-      if (typeof next !== "string" || next === "") break;
-      if (page + 1 >= MAX_TEMPLATE_PAGES) throw unexpected(at, `the list did not end after ${MAX_TEMPLATE_PAGES} pages`);
+      const next = answer.nextPageToken;
+      if (next === null || next === "") break;
+      if (seen.has(next)) throw unexpected(at, "the API returned the same nextPageToken twice");
+      if (page >= MAX_TEMPLATE_PAGES) throw unexpected(at, `the list did not end after ${MAX_TEMPLATE_PAGES} pages`);
+      seen.add(next);
       pageToken = next;
     }
     return { templates, warnings: [...warnings.values()] };

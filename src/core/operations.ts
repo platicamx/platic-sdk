@@ -352,7 +352,7 @@ export const handOperations = {
   getCampaignFunnel: spec("GET", "/v1/campaigns/{campaignId}/funnel", { query: optional("runId", "limit") }),
   exportCampaignRun: spec("POST", "/v1/campaigns/{campaignId}/runs/{runId}/export"),
 
-  listWhatsAppTemplates: spec("GET", "/v1/whatsapp/templates", { query: optional("status", "category", "name", "channelId", "pageToken") }),
+  listWhatsAppTemplates: spec("GET", "/v1/whatsapp/templates", { query: optional("status", "category", "name", "channelId", "limit", "pageToken"), paged: true }),
   getWhatsAppTemplate: spec("GET", "/v1/whatsapp/templates/{name}", { query: optional("workspace", "language", "wabaId", "channelId") }),
   getWhatsAppTemplateAnalytics: spec("GET", "/v1/whatsapp/templates/{name}/analytics", { query: optional("language", "wabaId", "days", "start", "end") }),
   createWhatsAppTemplate: spec("POST", "/v1/whatsapp/templates", { ...body("CreateWhatsAppTemplateParams"), statuses: [201] }),
