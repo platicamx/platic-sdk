@@ -49,7 +49,7 @@ export class WhatsAppTemplates {
    * When no account could be read it throws the first one's error, with every account in `details.wabaErrors`.
    */
   async list(params: ListWhatsAppTemplatesParams = {}, options: CallOptions = {}): Promise<WhatsAppTemplateList> {
-    const query = { status: listOf(params.status), category: listOf(params.category), name: params.name };
+    const query = { status: listOf(params.status), category: listOf(params.category), name: params.name, channelId: params.channelId };
     const answer = await this.transport.call("listWhatsAppTemplates", { query }, options);
     const at = { operation: "listWhatsAppTemplates" as const, path: pathOf("listWhatsAppTemplates"), status: answer.status, attempts: answer.attempts };
     if (!Array.isArray(answer.data)) throw unexpected(at, "the answer has no templates");
@@ -73,7 +73,7 @@ export class WhatsAppTemplates {
     if (workspace && client && workspace !== client) {
       throw new PlaticUsageError(`getWhatsAppTemplate: workspace ${workspace} is not the client's workspace (${client}); use a client made with workspace: "${workspace}"`);
     }
-    const query = { workspace, language: params.language, wabaId: params.wabaId };
+    const query = { workspace, language: params.language, wabaId: params.wabaId, channelId: params.channelId };
     return this.transport.data("getWhatsAppTemplate", { params: { name }, query }, options);
   }
 

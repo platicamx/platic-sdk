@@ -81,6 +81,8 @@ export interface ListWhatsAppTemplatesParams {
   category?: WhatsAppTemplateCategory | readonly WhatsAppTemplateCategory[];
   /** The templates whose name contains this text, in any case. The exact name is `templates.get`. */
   name?: string;
+  /** Only the templates of this WhatsApp channel's account (`wb-…`): the ones that can be sent from that number. */
+  channelId?: string;
 }
 
 /** Which version `templates.get` reads, and where. */
@@ -93,6 +95,11 @@ export interface GetWhatsAppTemplateParams {
   language?: string;
   /** Only this WhatsApp Business account. One that is not the workspace's is `NotFoundError` `WABA_NOT_FOUND`. */
   wabaId?: string;
+  /**
+   * Only the account of this WhatsApp channel (`wb-…`). With `wabaId` too, both must name the same account
+   * (`InvalidRequestError`).
+   */
+  channelId?: string;
   /**
    * The workspace to look in. Default: the client's `workspace`, or the credential's only one. A credential that covers
    * several without either is `InvalidRequestError` (`details.available`), as is an id the credential does not cover;

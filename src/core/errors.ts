@@ -144,6 +144,11 @@ export const MESSAGING_ERROR_STATUS: Readonly<Record<MessagingErrorCode, number>
   EMAIL_REJECTED: 422,
   PAYMENT_REQUIRED: 402,
   AMBIGUOUS_CHANNEL: 409,
+  TEMPLATE_CHANNEL_UNSUPPORTED: 422,
+  CONVERSATION_SPAM: 409,
+  CONVERSATION_MISMATCH: 400,
+  CONVERSATION_NO_PHONE: 422,
+  CONVERSATION_NOT_WRITABLE: 403,
 };
 
 /** Every stable error code of contacts, conversations, messages, scheduled messages and email that has a single status. */
@@ -178,7 +183,12 @@ export type MessagingErrorCode =
   | "EMAIL_RECIPIENT_SUPPRESSED"
   | "EMAIL_REJECTED"
   | "PAYMENT_REQUIRED"
-  | "AMBIGUOUS_CHANNEL";
+  | "AMBIGUOUS_CHANNEL"
+  | "TEMPLATE_CHANNEL_UNSUPPORTED"
+  | "CONVERSATION_SPAM"
+  | "CONVERSATION_MISMATCH"
+  | "CONVERSATION_NO_PHONE"
+  | "CONVERSATION_NOT_WRITABLE";
 
 /**
  * HTTP status of each error code specific to V2 conversations (`/v2/conversations`): reading, searching, counting and

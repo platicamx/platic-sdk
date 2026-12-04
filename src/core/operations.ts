@@ -98,7 +98,16 @@ import type {
   TagClientsResult,
   UpdateClientParams,
 } from "./clients-contract.js";
-import type { RescheduleMessageParams, ScheduledMessage, SendEmailParams, SendMessageParams, SendTemplateMessageParams, SentEmail, SentMessage } from "./messages-contract.js";
+import type {
+  RescheduleMessageParams,
+  ScheduledMessage,
+  SendEmailParams,
+  SendMessageParams,
+  SendTemplateMessageParams,
+  SendTemplateToConversationParams,
+  SentEmail,
+  SentMessage,
+} from "./messages-contract.js";
 import type {
   Campaign,
   CampaignAudienceAddition,
@@ -343,8 +352,8 @@ export const handOperations = {
   getCampaignFunnel: spec("GET", "/v1/campaigns/{campaignId}/funnel", { query: optional("runId", "limit") }),
   exportCampaignRun: spec("POST", "/v1/campaigns/{campaignId}/runs/{runId}/export"),
 
-  listWhatsAppTemplates: spec("GET", "/v1/whatsapp/templates", { query: optional("status", "category", "name") }),
-  getWhatsAppTemplate: spec("GET", "/v1/whatsapp/templates/{name}", { query: optional("workspace", "language", "wabaId") }),
+  listWhatsAppTemplates: spec("GET", "/v1/whatsapp/templates", { query: optional("status", "category", "name", "channelId") }),
+  getWhatsAppTemplate: spec("GET", "/v1/whatsapp/templates/{name}", { query: optional("workspace", "language", "wabaId", "channelId") }),
   getWhatsAppTemplateAnalytics: spec("GET", "/v1/whatsapp/templates/{name}/analytics", { query: optional("language", "wabaId", "days", "start", "end") }),
   createWhatsAppTemplate: spec("POST", "/v1/whatsapp/templates", { ...body("CreateWhatsAppTemplateParams"), statuses: [201] }),
   updateWhatsAppTemplate: spec("PATCH", "/v1/whatsapp/templates/{name}", body("UpdateWhatsAppTemplateParams")),
@@ -533,7 +542,7 @@ export interface HandOperationTypes {
   listClientNotes: { body: undefined; data: ClientNotesList };
   addClientNote: { body: { note: string }; data: ClientNoteCreation };
   sendMessage: { body: SendMessageParams; data: SentMessage };
-  sendTemplateMessage: { body: SendTemplateMessageParams; data: SentMessage };
+  sendTemplateMessage: { body: SendTemplateMessageParams | SendTemplateToConversationParams; data: SentMessage };
   sendEmail: { body: SendEmailParams; data: SentEmail };
   listScheduledMessages: { body: undefined; data: { messages: ScheduledMessage[]; count: number; nextPageToken?: string } };
   getScheduledMessage: { body: undefined; data: ScheduledMessage };

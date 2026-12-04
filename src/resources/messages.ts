@@ -6,6 +6,7 @@ import type {
   SendEmailParams,
   SendMessageParams,
   SendTemplateMessageParams,
+  SendTemplateToConversationParams,
   SentEmail,
   SentMessage,
 } from "../core/messages-contract.js";
@@ -45,8 +46,16 @@ export class Messages {
    * not deliver (`PENDING`, `REJECTED`, `PAUSED`…) is `InvalidRequestError` `TEMPLATE_NOT_APPROVED` with
    * `details.status`, `details.name` and `details.language`; a name without that version, `NotFoundError`
    * `TEMPLATE_NOT_FOUND`. Sent once, never retried: after a timeout or a lost answer it may have gone out.
+   *
+   * With `conversation` (a conversation's document id) it goes in that conversation, as the inbox's template button
+   * sends it: the channel, the phone and the contact come from the conversation, it keeps its agent and goes out now
+   * (no `responderAgentId`, `client`, `campaignId`, `delay` or `scheduleTime`). The answer's `conversationId` says where
+   * it went: a finished conversation sends it in the contact's active one on that channel, or opens a new one
+   * (`newConversation: true`). Only WhatsApp conversations (`TEMPLATE_CHANNEL_UNSUPPORTED`); spam is `CONVERSATION_SPAM`.
+   * A conversation the credential cannot see is `NotFoundError` `CONVERSATION_NOT_FOUND`, and one it can only read is
+   * `ForbiddenError`.
    */
-  async sendTemplate(params: SendTemplateMessageParams, options: CallOptions = {}): Promise<SentMessage> {
+  async sendTemplate(params: SendTemplateMessageParams | SendTemplateToConversationParams, options: CallOptions = {}): Promise<SentMessage> {
     return this.transport.data("sendTemplateMessage", { body: params }, options);
   }
 
