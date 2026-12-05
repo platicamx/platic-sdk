@@ -90,4 +90,5 @@ jobs:
           name: package
           path: package
       - name: Publish to npm
-        run: npm publish package/*.tgz --tag "${{ needs.verify.outputs.dist-tag }}"
+        # "./" makes npm read a file path: "package/x.tgz" alone is taken as a GitHub "owner/repo" spec.
+        run: npm publish ./package/*.tgz --tag "${{ needs.verify.outputs.dist-tag }}"
