@@ -328,7 +328,7 @@ describe("README: the main blocks run as written", () => {
       workspaceId: "ws1",
       timestamp: "2030-01-01T00:00:00.000Z",
       changes: null,
-      data: { message: { content: "Hola" } },
+      data: { message: { content: "Hola", role: "user", images: ["https://cdn.example.com/a.jpg"] } },
     });
     const signature = `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
     const receiver = tsBlocks.find((block) => block.heading === "Webhooks" && block.code.includes("parseWebhookEvent"))!;
@@ -338,7 +338,11 @@ describe("README: the main blocks run as written", () => {
       return (result as Response).status;
     };
     expect(await deliver({ "x-webhook-signature": signature })).toBe(200);
-    expect(log).toHaveBeenCalledWith("Hola");
+    expect(log).toHaveBeenCalledWith("Hola", [{ type: "image", url: "https://cdn.example.com/a.jpg", mimeType: null, name: null, caption: null }]);
+    const internal = body.replace('"role":"user"', '"role":"tool"');
+    log.mockClear();
+    expect(await deliver({ "x-webhook-signature": `sha256=${createHmac("sha256", secret).update(internal).digest("hex")}` }, internal)).toBe(200);
+    expect(log).not.toHaveBeenCalled();
     expect(await deliver({})).toBe(401);
     expect(await deliver({ "x-webhook-signature": signature }, body.replace("Hola", "Adiós"))).toBe(401);
   });

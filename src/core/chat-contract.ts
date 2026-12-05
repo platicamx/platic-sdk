@@ -3,6 +3,7 @@
  * in the envelope (`{ status: "success", data }`; a turn's own state is `data.status`), for one workspace.
  */
 
+import type { ConversationMessage } from "../generated/conversations.js";
 import type { Page } from "./pagination.js";
 
 /** Most attachments one turn takes. */
@@ -168,29 +169,39 @@ export interface ChatToolResult {
   isError: boolean;
 }
 
-/** A message of the chat's history. */
-export interface ChatMessage {
-  id: string | null;
-  /**
-   * `user` (the client), `assistant` (the agent), `tool` (tool calls and their
-   * results) or `event` (a system event, such as the start of the chat). To
-   * show the conversation, render only `user` and `assistant`.
-   */
-  role: "user" | "assistant" | "tool" | "event" | null;
-  /** The visible text (the model's reasoning is left out), the platform's object, or null for a turn of tools only. */
-  content: unknown;
-  contentType: string | null;
-  /** `incoming` or `outgoing`; null when it does not apply. */
-  direction: "incoming" | "outgoing" | null;
-  status: string | null;
-  creationDate: string | null;
-  lastUpdate: string | null;
-  owner: { id: string } | string | null;
-  files: unknown[];
-  images: unknown[];
-  toolCalls: ChatToolCall[];
-  toolResults: ChatToolResult[];
-  moderation: ChatMessageModeration | null;
+/**
+ * A message of the chat's history: the same record as a message of V2 conversations (`conversations.messages`), with
+ * `creationDate`, the same time as `createdAt`, kept for code written before. Only the public history is listed: no
+ * tool calls, events or system notes, and a file without text comes with its `attachments`.
+ *
+ * Servers deployed before this shape answer the older record: `creationDate`, `files`, `images`, `owner`, `status`,
+ * `toolCalls`… and also `tool` and `event` messages. Those fields stay here, optional and deprecated, so code works
+ * against both: skip messages with `isInternalMessage` and read files with `messageAttachments`, which handle either
+ * record.
+ */
+export interface ChatMessage extends Omit<ConversationMessage, "role" | "contentType"> {
+  /** `user` (the client) or `assistant` (the agent or a person of the team). Older servers also list `tool` and `event`. */
+  role?: ConversationMessage["role"] | "tool" | "event" | null;
+  /** The V2 kinds; older servers answer the stored kind (`file`, `multimedia`, `tool_call`…). */
+  contentType?: ConversationMessage["contentType"] | (string & {});
+  /** When the message was created, ISO 8601: the same as `createdAt`. Older servers answer only this one. */
+  creationDate?: string | null;
+  /** @deprecated Older servers only: the delivery state. Read `deliveryStatus`. */
+  status?: string | null;
+  /** @deprecated Older servers only. Read `updatedAt`. */
+  lastUpdate?: string | null;
+  /** @deprecated Older servers only. Read `sender`. */
+  owner?: { id: string } | string | null;
+  /** @deprecated Older servers only. Read `attachments`, or `messageAttachments(message)` for either record. */
+  files?: unknown[];
+  /** @deprecated Older servers only. Read `attachments`, or `messageAttachments(message)` for either record. */
+  images?: unknown[];
+  /** @deprecated Older servers only: tool calls are not part of the public history. */
+  toolCalls?: ChatToolCall[];
+  /** @deprecated Older servers only: tool results are not part of the public history. */
+  toolResults?: ChatToolResult[];
+  /** @deprecated Older servers only. */
+  moderation?: ChatMessageModeration | null;
 }
 
 /** A chat of the list: the same summary as the conversations endpoints, without `messages`. */
@@ -225,7 +236,7 @@ export interface ChatSummary {
   lastUpdate: string | null;
 }
 
-/** A chat with its whole history, oldest message first. Its `messageCount` is the number of `messages`. */
+/** A chat with its public history, oldest message first. Its `messageCount` is the number of `messages`. */
 export interface Chat extends ChatSummary {
   messages: ChatMessage[];
 }
