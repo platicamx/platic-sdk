@@ -832,7 +832,8 @@
                   "meta": {
                     "requestId": "req_7f3d",
                     "action": "archive",
-                    "replayed": false
+                    "replayed": false,
+                    "blockedByCases": 1
                   }
                 }
               }
@@ -3917,7 +3918,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Comma-separated fields to answer. Replaces the defaults (`id,createdAt,role,sender,contentType,content,attachments`); `id` is always kept. An unknown field is a 400 `INVALID_FIELD`.",
+            "description": "Comma-separated fields to answer. Replaces the defaults (`id,createdAt,role,sender,contentType,content,attachments,deliveryStatus`); `id` is always kept. An unknown field is a 400 `INVALID_FIELD`.",
             "schema": {
               "type": "string"
             },
@@ -3929,10 +3930,14 @@
               "contentType",
               "content",
               "attachments",
-              "direction",
               "deliveryStatus",
+              "direction",
+              "deliveryError",
               "updatedAt",
               "providerMessageId",
+              "template",
+              "transcription",
+              "location",
               "email"
             ],
             "x-default": [
@@ -3942,7 +3947,8 @@
               "sender",
               "contentType",
               "content",
-              "attachments"
+              "attachments",
+              "deliveryStatus"
             ]
           },
           {
@@ -4134,7 +4140,7 @@
             "name": "fields",
             "in": "query",
             "required": false,
-            "description": "Comma-separated fields to answer. Replaces the defaults (`id,createdAt,role,sender,contentType,content,attachments`); `id` is always kept. An unknown field is a 400 `INVALID_FIELD`.",
+            "description": "Comma-separated fields to answer. Replaces the defaults (`id,createdAt,role,sender,contentType,content,attachments,deliveryStatus`); `id` is always kept. An unknown field is a 400 `INVALID_FIELD`.",
             "schema": {
               "type": "string"
             },
@@ -4146,10 +4152,14 @@
               "contentType",
               "content",
               "attachments",
-              "direction",
               "deliveryStatus",
+              "direction",
+              "deliveryError",
               "updatedAt",
               "providerMessageId",
+              "template",
+              "transcription",
+              "location",
               "email"
             ],
             "x-default": [
@@ -4159,7 +4169,8 @@
               "sender",
               "contentType",
               "content",
-              "attachments"
+              "attachments",
+              "deliveryStatus"
             ]
           },
           {
@@ -4435,7 +4446,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "ID of the message. Never a provider ID. Always present."
+            "description": "ID of the message in Platica. Always present; treat it as opaque. Inbound messages and templates keep the ID their provider gave them (a WhatsApp `wamid.…`), so compare provider IDs with `providerMessageId`."
           },
           "createdAt": {
             "type": [
@@ -4468,25 +4479,44 @@
               "audio",
               "video",
               "document",
+              "sticker",
+              "location",
+              "template",
               "email",
               "interactive",
               null
             ],
-            "description": "Kind of content. A message without text takes the kind of its first attachment."
+            "description": "Kind of message. A message with a file takes the kind of its file and `content` is its caption; `template` is a WhatsApp template (see `template`) and `location` a shared location (see `location`)."
           },
           "content": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Visible text. Email messages carry the plain text, never the HTML."
+            "description": "Text the contact or the brand wrote: the message, or the caption of a file. `null` when there is none (a file without caption, a voice note, a location). Email messages carry the plain text, never the HTML; templates carry their body with the variables filled."
           },
           "attachments": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MessageAttachment"
             },
-            "description": "Files of the message, each once. URLs can expire: read the message again for a fresh one."
+            "description": "Files of the message, each once, including the media header of a template. URLs can expire."
+          },
+          "deliveryStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "pending",
+              "sent",
+              "delivered",
+              "read",
+              "failed",
+              "received",
+              null
+            ],
+            "description": "Delivery state. Incoming messages are `received`. Outgoing ones are `pending` (not handed to the provider yet, or waiting to retry), `sent`, `delivered`, `read` or `failed` (see `deliveryError`). A late failure never undoes a delivery; a reply sent in parts is `pending` while a part waits to retry, and `failed` once Platica gives up on a part only if no part was delivered. `read` comes from the read receipts of WhatsApp (when the contact has them on), Messenger and Instagram, and from email opens tracked by the provider. WhatsApp templates sent through MessageBird stay `delivered` from the moment they are sent. `null` when nothing was recorded."
           },
           "direction": {
             "type": [
@@ -4500,12 +4530,16 @@
             ],
             "description": "`incoming` (to the brand) or `outgoing` (from the brand)."
           },
-          "deliveryStatus": {
-            "type": [
-              "string",
-              "null"
+          "deliveryError": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageDeliveryError"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "description": "Delivery state: `queued`, `sent`, `delivered`, `received`, `failed`…"
+            "description": "Why an outgoing message failed, as the provider or Platica reported it. `null` unless `deliveryStatus` is `failed`, and when no reason was recorded."
           },
           "updatedAt": {
             "type": [
@@ -4513,14 +4547,29 @@
               "null"
             ],
             "format": "date-time",
-            "description": "Last change of the message."
+            "description": "Last change of the message, such as a new delivery state."
           },
           "providerMessageId": {
             "type": [
               "string",
               "null"
             ],
-            "description": "ID the provider (WhatsApp, Meta…) gave the message, when known."
+            "description": "ID the provider gave the message (a WhatsApp `wamid.…`, a Messenger `m_…`, an Instagram `aWdf…`), when known. The one to match against the provider's own webhooks and reports."
+          },
+          "template": {
+            "$ref": "#/components/schemas/MessageTemplate",
+            "description": "The WhatsApp template the message was sent with, as the contact received it. Only on template messages; left out on every other message."
+          },
+          "transcription": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Transcription of a voice note, when one was made. Only on `audio` messages; left out on every other message."
+          },
+          "location": {
+            "$ref": "#/components/schemas/MessageLocation",
+            "description": "Coordinates of a shared location. Only on `location` messages; left out on every other message."
           },
           "email": {
             "$ref": "#/components/schemas/EmailMessage",
@@ -5271,6 +5320,11 @@
               "replayed": {
                 "type": "boolean",
                 "description": "`true` when this is the first outcome of an earlier request with the same `Idempotency-Key`."
+              },
+              "blockedByCases": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Only with `archive`: how many conversations were skipped because they have open support cases (`CASE_OPEN`). Close or decline those cases, then archive them again."
               }
             }
           }
@@ -5904,7 +5958,8 @@
           "type",
           "url",
           "mimeType",
-          "name"
+          "name",
+          "caption"
         ],
         "properties": {
           "type": {
@@ -5914,7 +5969,8 @@
               "audio",
               "video",
               "document"
-            ]
+            ],
+            "description": "A generic file that is an image, video or audio takes that type."
           },
           "url": {
             "type": "string",
@@ -5930,7 +5986,246 @@
             "type": [
               "string",
               "null"
+            ],
+            "description": "File name, when known."
+          },
+          "caption": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Caption of this file when a message carries several, each with its own."
+          }
+        }
+      },
+      "MessageDeliveryError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Provider error code (for WhatsApp, Meta's code such as `131026`) or Platica's (`internal_delivery_failed`, `aborted_by_user`…)."
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the message failed, as recorded: the provider's explanation when it gave one, or Platica's."
+          }
+        }
+      },
+      "MessageLocation": {
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          }
+        }
+      },
+      "MessageTemplateHeader": {
+        "type": "object",
+        "required": [
+          "type",
+          "text",
+          "url",
+          "fileName"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Kind of header: `text`, a media type, `product` or `location`."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Text of a `text` header, variables filled."
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Media of a media header. Also listed in `attachments`."
+          },
+          "fileName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "File name of a file header."
+          }
+        }
+      },
+      "MessageTemplateButton": {
+        "type": "object",
+        "required": [
+          "type",
+          "text",
+          "url",
+          "phone",
+          "flowId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "`quick_reply`, `url`, `phone`, `copy_code`, `otp`, `flow`, `catalog` or `other`."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
             ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "description": "Only on `url` buttons."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only on `phone` buttons."
+          },
+          "flowId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only on `flow` buttons."
+          }
+        }
+      },
+      "MessageTemplate": {
+        "type": "object",
+        "description": "A WhatsApp template as the contact received it, variables filled. Copy codes and flow tokens are never kept.",
+        "required": [
+          "name",
+          "language",
+          "category",
+          "kind",
+          "header",
+          "body",
+          "footer",
+          "buttons",
+          "cards",
+          "partial"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`marketing`, `utility` or `authentication`."
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`standard`, `product`, `carousel` or `product_carousel`."
+          },
+          "header": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageTemplateHeader"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "footer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "buttons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageTemplateButton"
+            }
+          },
+          "cards": {
+            "type": "array",
+            "description": "Cards of a carousel; empty otherwise.",
+            "items": {
+              "type": "object",
+              "required": [
+                "header",
+                "body",
+                "buttons"
+              ],
+              "properties": {
+                "header": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MessageTemplateHeader"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "body": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "buttons": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageTemplateButton"
+                  }
+                }
+              }
+            }
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "`true` when the template's definition was not available at send time: only the body is reliable."
           }
         }
       },

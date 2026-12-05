@@ -7,6 +7,34 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Breaking
+
+- `ConversationMessage.deliveryStatus` is now a union of `pending`, `sent`, `delivered`, `read`, `failed`, `received`
+  and `null` instead of `string | null`: a `switch` or comparison against another string no longer type-checks.
+- `MessageAttachment.caption` is required (`string | null`): code that builds an attachment object by hand, such as a
+  test fixture, must set it.
+
+### Changed
+
+- V2 conversation messages follow the updated contract (`openapi/conversations-v2.json`):
+  - `deliveryStatus` comes by default and is one of `pending`, `sent`, `delivered`, `read`, `failed` or `received`.
+    Outgoing WhatsApp messages now report `delivered` and `read`, which used to stay at `sent`, and Messenger and
+    Instagram messages report `read` from their read receipts. A WhatsApp template sent through Meta starts at `sent`
+    once Platica's app is deployed with this change; templates sent before, and those sent through MessageBird, stay
+    `delivered`. One that Meta rejects reports `failed` with its reason in `deliveryError`.
+  - `contentType` adds `sticker`, `location` and `template`. A message with a file takes the file's kind, and `content`
+    is only what the person wrote (a caption, never the text Platica keeps for the agent).
+  - Messages whose text looks like JSON (a contact answering `1`) are listed again.
+  - `providerMessageId` is filled for incoming WhatsApp, Messenger and Instagram messages, templates sent through Meta
+    and replies sent in parts.
+  - An agent's voice reply reports the text it said as `content`.
+
+### Added
+
+- Message fields `deliveryError` (`{ code, message }` of a failed delivery), `template` (the WhatsApp template as the
+  contact received it), `transcription` (of a voice note) and `location`; `caption` on each attachment.
+- `blockedByCases` in the V2 bulk `archive` result, already in the API's contract.
+
 ## [0.7.0] - 2026-12-02
 
 The first public release, published to npm as `platic-sdk`.
