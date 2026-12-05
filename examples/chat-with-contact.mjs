@@ -8,7 +8,7 @@
 // an id only when your application has verified them.
 //
 // Creates an agent and a contact with a made-up id, and removes both at the end, even when a step fails.
-import { Platic } from "platic-sdk";
+import { isInternalMessage, Platic } from "platic-sdk";
 
 const apiKey = process.env.PLATIC_API_KEY;
 if (!apiKey) {
@@ -39,10 +39,10 @@ try {
   });
   for (const reply of next.messages) console.log(`agent: ${textOf(reply.content)}`);
 
-  // The whole chat, as Platic stored it. Show only `user` and `assistant` messages to people.
+  // The chat's public history. Older servers also list tool calls and events: isInternalMessage skips them.
   const chat = await platic.chat.get(turn.id);
   for (const message of chat.messages) {
-    if (message.role === "user" || message.role === "assistant") console.log(`${message.role}: ${textOf(message.content)}`);
+    if (!isInternalMessage(message)) console.log(`${message.role}: ${textOf(message.content)}`);
   }
 } finally {
   if (contactId) await platic.clients.delete(contactId);

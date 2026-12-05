@@ -260,7 +260,8 @@ const turn = await platic.chat.send({
 const chat = await platic.chat.get(turn.id);
 ```
 
-`turn.messages` has the agent's replies; send `turn.conversationId` with the next message to continue the chat. Pass
+`chat.messages` is the public history, each message shaped as in V2 conversations (with `attachments` and `sender`)
+plus `creationDate`. `turn.messages` has the agent's replies; send `turn.conversationId` with the next message to continue the chat. Pass
 `client` to talk as one of your contacts: with `client.id` (your own stable id of the person), that id is the contact
 and nothing else is matched; without it, Platic continues as the existing contact with that `phoneNumber` or
 `email`, so send those without an `id` only when your application has verified them. `additionalInstructions` adds
@@ -749,7 +750,7 @@ delivery is a `POST` with the event as JSON. When the webhook has a signing `sec
 event:
 
 ```ts
-import { parseWebhookEvent, WebhookVerificationError } from "platic-sdk";
+import { isInternalMessage, messageAttachments, parseWebhookEvent, WebhookVerificationError } from "platic-sdk";
 
 async function handleWebhook(request: Request): Promise<Response> {
   try {
@@ -758,7 +759,9 @@ async function handleWebhook(request: Request): Promise<Response> {
       signature: request.headers.get("x-webhook-signature"),
       secret: process.env.PLATIC_WEBHOOK_SECRET!,
     });
-    if (event.event === "message.created") console.log(event.data.message.content);
+    if (event.event === "message.created" && !isInternalMessage(event.data.message)) {
+      console.log(event.data.message.content, messageAttachments(event.data.message));
+    }
     return new Response(null, { status: 200 });
   } catch (error) {
     if (error instanceof WebhookVerificationError) return new Response(null, { status: 401 });
@@ -773,6 +776,9 @@ an event. `verifyWebhookSignature` returns `true` or `false` instead. In Node's 
 body as a `Buffer` before any JSON parser touches it (Express: `express.raw({ type: "application/json" })`); the
 signature header is `req.headers["x-webhook-signature"]`. The signature does not cover a timestamp, so it does not stop
 a captured delivery from being sent again, and the same event may arrive more than once: deduplicate by `event.id`.
+A message carries its files in `attachments` and who wrote it in `sender`; `internal: true` marks tool calls, events
+and system notes, which a bridge to another channel skips. `isInternalMessage` and `messageAttachments` also read the
+payloads of servers deployed before those fields.
 Besides conversations, messages, comments, contacts, ads, WhatsApp Flows and cases, `template.status.updated`
 says when Meta approves, rejects (with `rejectedReason`), pauses or disables a template, or changes its category or
 quality.

@@ -124,6 +124,8 @@ export type * from "./core/secrets-contract.js";
 export { parseWebhookEvent, verifyWebhookSignature, WEBHOOK_SIGNATURE_HEADER, WebhookVerificationError } from "./webhook-signature.js";
 export type { VerifyWebhookSignatureParams, WebhookVerificationFailure } from "./webhook-signature.js";
 export type * from "./core/webhook-events-contract.js";
+export { isInternalMessage, messageAttachments } from "./message-helpers.js";
+export type { AttachmentMessageFields, InternalMessageFields } from "./message-helpers.js";
 export { Chats } from "./resources/chat.js";
 export { CHAT_MAX_ATTACHMENTS } from "./core/chat-contract.js";
 export type * from "./core/chat-contract.js";

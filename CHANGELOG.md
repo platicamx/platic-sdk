@@ -7,6 +7,36 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-04
+
+Webhook messages and `chat.get` carry their media and say which messages are internal, as V2 conversations do. The
+webhook fields are additive; `chat.get` changes the shape of each message (see Changed).
+
+### Added
+
+- `WebhookMessage` (`data.message` of `message.*`, and each message of `conversation.*`) types `attachments` (every
+  file of the message, as `MessageAttachment` of V2), `sender` (`MessageSender` of V2) and `internal` (`true` for tool
+  calls, events, system notes and scheduled-message records). The three are optional: servers deployed before them do
+  not send them.
+- `isInternalMessage(message)`: `true` when `internal` is `true`, `role` is not `user` or `assistant`, or
+  `contentType` is `tool_call`. Skip these when forwarding messages to a contact. It works on payloads without
+  `internal` too.
+- `messageAttachments(message)`: `attachments` when present, otherwise built from the older `files` and `images`.
+- `WebhookMessageContentType` and `WebhookMessageRole`: the known values of `contentType` (including `tool_call`) and
+  `role`, open to new ones. `resourceType` of the envelope adds `model_provider`.
+
+### Changed
+
+- `chat.get`: each message of `messages` is the V2 message record (`ConversationMessage`) plus `creationDate`, the
+  same time as `createdAt`. Only the public history is listed: no `tool` or `event` messages, and a file without text
+  comes with its `attachments`. The older fields (`files`, `images`, `owner`, `status`, `lastUpdate`, `toolCalls`,
+  `toolResults`, `moderation`) stay typed as optional and deprecated, for servers deployed before.
+- `WebhookConversation.messages` is `WebhookMessage[]` (it was `unknown[]`).
+- `WebhookMessage.files` and `images` may hold plain URL texts: a file stored as one URL is sent as `[url]`.
+- `WebhookMessage.content` of a `tool_call` is `""` (it was `Tool call: <name>`).
+- `ConversationMessage.deliveryStatus` is the closed list of V2 (`pending`, `sent`, `delivered`, `read`, `failed`,
+  `received`); its `contentType` adds `sticker`, `location` and `template`.
+
 ## [0.8.0] - 2026-12-04
 
 Send a WhatsApp template in a conversation that already exists, the way the inbox's template button does. It is the
@@ -305,6 +335,7 @@ The agent config is flat. Where each old field went:
 - A validation error is always `details.issues`, each `{ path: [...], message, code? }`; it was `details.errors` with
   a dotted `field` for template sends.
 
-[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/platicamx/platic-sdk/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/platicamx/platic-sdk/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/platicamx/platic-sdk/releases/tag/v0.7.0

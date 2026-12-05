@@ -8,7 +8,7 @@
 // that public URL with `webhooks.create`. Platic checks the URL with a HEAD request before activating the webhook;
 // the 404 this server answers to it is enough (any status below 500 is). It needs no API key and calls nothing.
 import { createServer } from "node:http";
-import { parseWebhookEvent, WEBHOOK_SIGNATURE_HEADER, WebhookVerificationError } from "platic-sdk";
+import { isInternalMessage, messageAttachments, parseWebhookEvent, WEBHOOK_SIGNATURE_HEADER, WebhookVerificationError } from "platic-sdk";
 
 const secret = process.env.PLATIC_WEBHOOK_SECRET ?? "";
 if (!secret) {
@@ -62,9 +62,14 @@ async function handle(req, res) {
   if (!firstTime(event.id)) return;
 
   switch (event.event) {
-    case "message.created":
-      console.log(`${event.id} message.created: ${event.data.message.direction} message in conversation ${event.data.conversation.id}`);
+    case "message.created": {
+      const message = event.data.message;
+      // Tool calls, events and system notes are internal: a bridge to another channel skips them.
+      if (isInternalMessage(message)) break;
+      const files = messageAttachments(message).map((file) => `${file.type} ${file.url}`);
+      console.log(`${event.id} message.created: ${message.direction} message in conversation ${event.data.conversation.id}; files: ${files.join(", ") || "none"}`);
       break;
+    }
     case "conversation.status.updated":
       console.log(`${event.id} conversation ${event.data.conversation.id} is now ${event.data.conversation.status}`);
       break;

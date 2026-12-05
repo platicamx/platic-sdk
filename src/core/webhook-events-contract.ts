@@ -1,3 +1,4 @@
+import type { MessageAttachment, MessageSender } from "../generated/conversations.js";
 import type { CaseWebhookPayload } from "../generated/support.js";
 import type { ConversationEmail, EmailBlock } from "./email-contract.js";
 
@@ -46,30 +47,66 @@ export interface WebhookConversation {
   /** `automatic` (the agent answers) or `manual` (a person does). */
   operation: string | null;
   messageCount: number;
-  /** Only in `conversation.*` events. */
-  messages?: unknown[];
+  /** Only in `conversation.*` events: its messages, each as `data.message` of message events. */
+  messages?: WebhookMessage[];
 }
 
-/** `data.message` of message events. */
+/**
+ * `contentType` of a webhook message, as Platic stored it (unlike V2, which reads `file` as `document`). `tool_call` is
+ * an agent's call to its tools (`internal: true`, empty `content`). New kinds may come: handle an unknown one.
+ */
+export type WebhookMessageContentType =
+  "text" | "image" | "video" | "audio" | "file" | "document" | "sticker" | "location" | "multimedia" | "template" | "interactive" | "email" | "tool_call" | (string & {});
+
+/**
+ * `role` of a webhook message: `user` (the contact) or `assistant` (the brand: an agent or a person of the team). Any
+ * other (`tool`, `event`, `system`…) is internal to Platic.
+ */
+export type WebhookMessageRole = "user" | "assistant" | "tool" | "event" | "system" | (string & {});
+
+/**
+ * `data.message` of message events. To forward a conversation to another channel, skip the messages
+ * `isInternalMessage` says are internal and send the files of `messageAttachments`.
+ */
 export interface WebhookMessage {
   id: string | null;
-  /** Plain text of the message; on an email, its text (the rest is in `email`). */
+  /**
+   * Plain text of the message; on an email, its text (the rest is in `email`); a file's caption, or `""` when it has
+   * none. Always `""` on a `tool_call`.
+   */
   content: string;
   /** Subject, addresses, headers, text, HTML and files of an email; null on any other message. */
   email: EmailBlock | null;
   contentBlocks: unknown[];
   /** `text` by default. */
-  contentType: string;
+  contentType: WebhookMessageContentType;
   creationDate: string | null;
   /** Always normalized to `incoming` or `outgoing`. */
   direction: "incoming" | "outgoing" | (string & {}) | null;
+  /** The message's files as stored: each item a URL (text) or an object with one. Prefer `attachments`. */
   files: unknown[];
+  /** The message's images as stored: each item a URL (text) or an object with one. Prefer `attachments`. */
   images: unknown[];
+  /**
+   * Every file of the message, each once, with the same shape as in V2 conversations; `[]` when it has none. Absent
+   * from servers before this field: `messageAttachments` reads `files` and `images` then.
+   */
+  attachments?: MessageAttachment[];
+  /**
+   * Who wrote it, as in V2 conversations: the `contact`, an `agent`, a `member` of the team (`id` is the user's id) or
+   * the `brand` when the author was not recorded. Absent from servers before this field.
+   */
+  sender?: MessageSender;
+  /**
+   * `true` when the message is not part of the conversation the contact sees: tool calls, events, system notes,
+   * scheduled-message records. Skip these when forwarding messages to a contact. Absent from servers before this
+   * field: `isInternalMessage` decides by `role` and `contentType` then.
+   */
+  internal?: boolean;
   /** The author; `id` is the operator's email when a person sent it. */
   owner: { id: string } | null;
   lastUpdate: string | null;
-  /** `user`, `assistant`, `tool`… */
-  role: string | null;
+  role: WebhookMessageRole | null;
   /** `received`, `sent`, `delivered`, `read`, `failed`… */
   status: string | null;
 }
@@ -203,7 +240,7 @@ export interface WebhookEnvelope<Name extends string = string, Data = unknown> {
   timestamp: string;
   /** Where the event came from, `<origin>.<resource>.<action>[.<qualifier>]` (`whatsapp.flows` for flows). For audit and debugging. */
   source?: string;
-  resourceType?: "conversation" | "message" | "comment" | "client" | "flow_response" | "case" | "template";
+  resourceType?: "conversation" | "message" | "comment" | "client" | "flow_response" | "case" | "template" | "model_provider" | (string & {});
   resourceId?: string | null;
   /** What changed (`{ field: { before, after } }` or `{ field: { added, removed } }`); null when a resource is created or deleted. */
   changes: Record<string, unknown> | null;
