@@ -439,6 +439,8 @@ export const sdkOperations: Record<OperationId, SdkOperation> = {
   getUsageMessages: { sdk: "usage.messages", example: async (platic) => { await platic.usage.messages({ groupBy: "channel" }); } },
   getUsageConversations: { sdk: "usage.conversations", example: async (platic) => { await platic.usage.conversations({ breakdown: "agent" }); } },
   getUsageActors: { sdk: "usage.actors", example: async (platic) => { await platic.usage.actors(); } },
+  queryUsage: { sdk: "usage.query", example: async (platic) => { await platic.usage.query({ groupBy: ["day", "origin"] }); } },
+  getUsageCredentials: { sdk: "usage.credentials", example: async (platic) => { await platic.usage.credentials(); } },
 
   // Workspaces and docs
   listWorkspaces: { sdk: "workspaces.list", example: async (platic) => { await platic.workspaces.list(); } },

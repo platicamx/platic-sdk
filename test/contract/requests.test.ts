@@ -924,11 +924,25 @@ const cases: Record<OperationId, Case> = {
     result: { workspaceId: "ws1", breakdown: "tag", total: 4 },
   },
   getUsageActors: {
-    call: (p) => p.usage.actors({ endDate: "2030-01-31T23:59:59Z" }),
+    call: (p) => p.usage.actors({ endDate: "2030-01-31T23:59:59Z", universe: "billable" }),
     path: "/v1/usage/actors",
-    query: { endDate: "2030-01-31T23:59:59Z" },
+    query: { endDate: "2030-01-31T23:59:59Z", universe: "billable" },
     answer: ok({ workspaceId: "ws1", byKind: [] }),
     result: { workspaceId: "ws1", byKind: [] },
+  },
+  queryUsage: {
+    call: (p) => p.usage.query({ start: "2030-01-01", end: "2030-01-31", groupBy: ["day", "origin"], universe: "billable", filters: { origin: ["api", "agent"] } }),
+    path: "/v1/usage/query",
+    query: { start: "2030-01-01", end: "2030-01-31", groupBy: "day,origin", universe: "billable", origin: "api,agent" },
+    answer: ok({ workspaceId: "ws1", rows: [], total: 0 }),
+    result: { workspaceId: "ws1", rows: [], total: 0 },
+  },
+  getUsageCredentials: {
+    call: (p) => p.usage.credentials({ start: "2030-01-01", end: "2030-01-31T23:59:59-06:00" }),
+    path: "/v1/usage/credentials",
+    query: { start: "2030-01-01", end: "2030-01-31T23:59:59-06:00" },
+    answer: ok({ workspaceId: "ws1", restrictedTo: null, credentials: [] }),
+    result: { workspaceId: "ws1", restrictedTo: null, credentials: [] },
   },
 
   // --- workspaces and docs ---

@@ -597,6 +597,11 @@
       "audience": "public"
     },
     {
+      "method": "POST",
+      "path": "/v1/chat/_execute",
+      "audience": "internal"
+    },
+    {
       "method": "GET",
       "path": "/v1/chat/{conversationId}",
       "audience": "public"
@@ -845,6 +850,11 @@
       "method": "GET",
       "path": "/v1/messages/scheduled",
       "audience": "public"
+    },
+    {
+      "method": "POST",
+      "path": "/v1/messages/scheduled/_execute",
+      "audience": "internal"
     },
     {
       "method": "DELETE",
@@ -1258,12 +1268,22 @@
     },
     {
       "method": "GET",
+      "path": "/v1/usage/credentials",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
       "path": "/v1/usage/messages",
       "audience": "public"
     },
     {
       "method": "GET",
       "path": "/v1/usage/period",
+      "audience": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/v1/usage/query",
       "audience": "public"
     },
     {

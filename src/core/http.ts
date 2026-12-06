@@ -76,6 +76,14 @@ export interface CallResult<Op extends OperationId = OperationId> {
   attempts: number;
 }
 
+/** A 2xx answer read as text (`Transport.text`). */
+export interface TextResult {
+  text: string;
+  headers: Headers;
+  status: number;
+  attempts: number;
+}
+
 /** How one PUT to an upload session ended. */
 export type PutResult = { ok: true; status: number } | { ok: false; status: number | null; retryable: boolean; timedOut: boolean; cause?: unknown };
 
@@ -160,6 +168,36 @@ export class Transport {
   }
 
   async call<Op extends OperationId>(operationId: Op, args: CallArgs<Op> = {}, options: CallOptions = {}): Promise<CallResult<Op>> {
+    const { status, text, headers, info } = await this.exchange(operationId, args, options, "application/json");
+    const attempts = info.attempts;
+    if (status === 204) return { data: null as OperationTypes[Op]["data"], nextPageToken: null, body: null, status, attempts };
+    const parsed = parseJson(text);
+    if (isEnvelope(parsed)) {
+      const nextPageToken = typeof parsed.nextPageToken === "string" ? parsed.nextPageToken : null;
+      return { data: parsed.data as OperationTypes[Op]["data"], nextPageToken, body: parsed, status, attempts };
+    }
+    if (BARE.has(operationId) && typeof parsed === "object" && parsed !== null) {
+      return { data: parsed as OperationTypes[Op]["data"], nextPageToken: null, body: parsed, status, attempts };
+    }
+    throw new PlaticApiError(status, { code: "UNEXPECTED_RESPONSE", message: `${operationId}: the answer is not the API envelope`, details: {} }, { ...info }, headers);
+  }
+
+  /**
+   * A 2xx answer read as text, for the operations that answer a file (`format=csv`): the body as it came and the
+   * response headers. Errors, retries and timeouts are the same as `call`.
+   */
+  async text<Op extends OperationId>(operationId: Op, args: CallArgs<Op>, accept: string, options: CallOptions = {}): Promise<TextResult> {
+    const { status, text, headers, info } = await this.exchange(operationId, args, options, accept);
+    return { text, headers, status, attempts: info.attempts };
+  }
+
+  /** Sends the operation until it gets a 2xx answer, which it returns unread; anything else throws. */
+  private async exchange<Op extends OperationId>(
+    operationId: Op,
+    args: CallArgs<Op>,
+    options: CallOptions,
+    accept: string,
+  ): Promise<{ status: number; text: string; headers: Headers; info: RequestInfo }> {
     const spec: OperationSpec = operations[operationId];
     if (!spec) throw new PlaticUsageError(`Unknown operation ${String(operationId)}`);
     const policy = policyOf(operationId);
@@ -187,7 +225,7 @@ export class Transport {
 
     const headers: Record<string, string> = {
       authorization: `Bearer ${this.#apiKey}`,
-      accept: "application/json",
+      accept,
       "user-agent": `platic-sdk/${SDK_VERSION}`,
     };
     // The same key on every attempt of a change, so a retry after a lost answer is applied once.
@@ -258,18 +296,7 @@ export class Transport {
 
       if (redirected) throw redirectError(operationId, status, responseHeaders, url, { ...info });
 
-      if (status >= 200 && status < 300) {
-        if (status === 204) return { data: null as OperationTypes[Op]["data"], nextPageToken: null, body: null, status, attempts: attempt };
-        const parsed = parseJson(text);
-        if (isEnvelope(parsed)) {
-          const nextPageToken = typeof parsed.nextPageToken === "string" ? parsed.nextPageToken : null;
-          return { data: parsed.data as OperationTypes[Op]["data"], nextPageToken, body: parsed, status, attempts: attempt };
-        }
-        if (BARE.has(operationId) && typeof parsed === "object" && parsed !== null) {
-          return { data: parsed as OperationTypes[Op]["data"], nextPageToken: null, body: parsed, status, attempts: attempt };
-        }
-        throw new PlaticApiError(status, { code: "UNEXPECTED_RESPONSE", message: `${operationId}: the answer is not the API envelope`, details: {} }, { ...info }, responseHeaders);
-      }
+      if (status >= 200 && status < 300) return { status, text, headers: responseHeaders, info: { ...info } };
 
       // An answer that repeats the credential or a secret value sent (a validation message that quotes the input)
       // has it replaced before it becomes the error's message and details.

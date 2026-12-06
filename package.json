@@ -1,6 +1,6 @@
 {
   "name": "platic-sdk",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Official TypeScript client for the Platic API: AI agents for WhatsApp, Instagram, Messenger and web chat, with their versions, knowledge files, tools, channels, contacts, conversations, campaigns, webhooks and evals.",
   "keywords": [
     "platic",
