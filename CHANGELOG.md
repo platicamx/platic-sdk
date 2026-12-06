@@ -7,6 +7,33 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06
+
+Usage broken down by where each message came from, by channel, agent, person and API key, and the use of each key.
+Everything is additive: code written against 0.9 keeps working.
+
+### Added
+
+- `usage.query({ start, end, groupBy, universe, filters })` reads `GET /v1/usage/query`: the messages of a range by
+  `day` or `hour` and by one dimension (`origin`, `channelType`, `channelId`, `agent`, `rootAgent`, `credential`,
+  `actingUser`, `actingVia`, `status` or `type`). Each row has the raw key, a `{dimension}Label` next to the newer
+  dimensions and the value in `messages` (`universe: "all"`, the default) or `units` (`"billable"`). `groupBy` takes
+  one key or two (a time and a dimension); `filters` take lists, sent comma-separated, and a value with a comma throws
+  `PlaticUsageError` before anything is sent. The answer adds `total`, `timeZone`, `freshness` and `dimensionsSince`,
+  the first day with the breakdown asked for when the range starts before it (earlier days count as «Sin dato»). A
+  combination the aggregates cannot answer is `InvalidRequestError` `UNSUPPORTED_COMBINATION`.
+- `usage.queryCsv(params)`: the same rows as a CSV file, `{ csv, filename, dimensionsSince }`.
+- `usage.credentials({ start, end })` reads `GET /v1/usage/credentials`: the workspace's API keys and OAuth clients
+  with their name, owner, last use, how they were last used (`lastClientKind`) and requests and errors per day and
+  route.
+- `usage.actors` takes `universe` and types `restrictedTo` and `billableFallbackDays`.
+- Types `UsageQuery`, `UsageQueryParams`, `UsageQueryRow`, `UsageQueryFilters`, `UsageQueryCsv`, `UsageDimension`,
+  `UsageQueryGroupKey`, `UsageOrigin`, `UsageActingVia`, `UsageQueryRange`, `UsageCredentials`, `UsageCredential`,
+  `UsageCredentialDay` and `UsageActorsParams`.
+- By person and by key (`usage.actors` users, `usage.query` by `actingUser` or `credential`, `usage.credentials`),
+  only someone with the plan and billing permission sees everyone; anyone else gets their own rows and the totals, and
+  `restrictedTo` says so.
+
 ## [0.9.0] - 2026-12-04
 
 Webhook messages and `chat.get` carry their media and say which messages are internal, as V2 conversations do. The
@@ -335,7 +362,8 @@ The agent config is flat. Where each old field went:
 - A validation error is always `details.issues`, each `{ path: [...], message, code? }`; it was `details.errors` with
   a dotted `field` for template sends.
 
-[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/platicamx/platic-sdk/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/platicamx/platic-sdk/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/platicamx/platic-sdk/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/platicamx/platic-sdk/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/platicamx/platic-sdk/releases/tag/v0.7.0

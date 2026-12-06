@@ -354,6 +354,8 @@ describe("the routes without OpenAPI are written by hand", () => {
       "getUsageMessages GET /v1/usage/messages",
       "getUsageConversations GET /v1/usage/conversations",
       "getUsageActors GET /v1/usage/actors",
+      "queryUsage GET /v1/usage/query",
+      "getUsageCredentials GET /v1/usage/credentials",
       "listWorkspaces GET /v1/workspaces",
       "searchDocs GET /v1/docs/search",
       "getDoc GET /v1/docs/{id}",
@@ -402,7 +404,7 @@ describe("the routes without OpenAPI are written by hand", () => {
       [...fromSpec(agents.spec), ...fromSpec(files.spec), ...fromSpec(support.spec), ...fromSpec(conversations.spec)].map((op) => `${op.method} ${op.path}`),
     );
     for (const op of Object.values(handOperations)) expect(documented.has(`${op.method} ${op.path}`)).toBe(false);
-    expect(Object.keys(operations)).toHaveLength(37 + 14 + 16 + 20 + 151 + 20);
+    expect(Object.keys(operations)).toHaveLength(37 + 14 + 16 + 20 + 153 + 20);
   });
 });
 
@@ -493,7 +495,7 @@ describe("how each operation is retried", () => {
   it("no change of the routes of routes-v1.json carries a key: none of them reads one", () => {
     // The posts routes go further and answer 400 to an Idempotency-Key that is not a UUID, such as the SDK's.
     const handFromRoutes = Object.keys(handOperations).slice(Object.keys(handOperations).indexOf("listClients")) as OperationId[];
-    expect(handFromRoutes).toHaveLength(70);
+    expect(handFromRoutes).toHaveLength(72);
     for (const id of handFromRoutes) expect([id, policy(id)]).not.toEqual([id, "key"]);
     expect(handFromRoutes.filter((id) => operations[id].method !== "GET" && policy(id) === "idempotent").sort()).toEqual(
       [

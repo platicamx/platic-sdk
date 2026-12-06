@@ -3,18 +3,22 @@ import {
   InvalidRequestError,
   Platic,
   PlaticTimeoutError,
+  PlaticUsageError,
   type ClientOptions,
   type DocSearchHit,
   type ProductDoc,
   type SearchConversationsPage,
   type UsageActors,
   type UsageConversations,
+  type UsageCredentials,
   type UsageMessages,
   type UsagePeriod,
+  type UsageQuery,
+  type UsageQueryCsv,
   type UsageSummary,
   type WorkspaceList,
 } from "../../src/index.js";
-import { calls, dropped, failWith, fakeFetch, json, ok } from "./fake-fetch.js";
+import { calls, dropped, fail, failWith, fakeFetch, json, ok } from "./fake-fetch.js";
 
 const client = (fetchImpl: typeof fetch, options: Partial<ClientOptions> = {}) =>
   new Platic({ apiKey: "pl_key_k_secret", baseUrl: "https://api.example.test", fetch: fetchImpl, retryDelayMs: 1, maxRetryDelayMs: 5, ...options });
@@ -72,6 +76,126 @@ describe("usage", () => {
   it("a range the API refuses is InvalidRequestError", async () => {
     const { fetch } = fakeFetch(failWith(400, "mode full covers up to 92 days"));
     await expect(client(fetch).usage.messages({ mode: "full", startDate: "2029-01-01T00:00:00Z" })).rejects.toBeInstanceOf(InvalidRequestError);
+  });
+});
+
+describe("usage.query, queryCsv and credentials", () => {
+  const queryData = {
+    workspaceId: "ws1",
+    start: "2030-01-01T06:00:00.000Z",
+    end: "2030-01-03T05:59:59.999Z",
+    groupBy: ["day", "origin"],
+    universe: "all",
+    valueColumn: "messages",
+    filters: {},
+    timeZone: "America/Mexico_City",
+    rows: [
+      { day: "2030-01-01", origin: "", originLabel: "Sin dato", messages: 7 },
+      { day: "2030-01-02", origin: "api", originLabel: "API, MCP y SDK", messages: 3 },
+    ],
+    total: 10,
+    dimensionsSince: "2030-01-02",
+    restrictedTo: {},
+    freshness: { source: "daily_aggregations", lastUpdated: null, expectedLagSeconds: 30 },
+    generatedAt: "2030-01-03T00:00:00.000Z",
+  };
+
+  it("query sends groupBy and each filter as comma-separated lists and returns `data` as it is", async () => {
+    const { fetch, sent } = fakeFetch(ok(queryData), ok(queryData), ok(queryData));
+    const platic = client(fetch, { workspace: "ws1" });
+    const read = await platic.usage.query({ start: "2030-01-01", end: "2030-01-02", groupBy: ["day", "origin"], filters: { origin: ["api", "agent"] } });
+    expectTypeOf(read).toEqualTypeOf<UsageQuery>();
+    expect(read).toEqual(queryData);
+    await platic.usage.query({ groupBy: "hour", universe: "billable", filters: { channelType: ["whatsapp"], actingVia: [] } });
+    await platic.usage.query();
+    expect(calls(sent)).toEqual(["GET /v1/usage/query", "GET /v1/usage/query", "GET /v1/usage/query"]);
+    expect(sent.map((r) => Object.fromEntries(r.url.searchParams))).toEqual([
+      { workspace: "ws1", start: "2030-01-01", end: "2030-01-02", groupBy: "day,origin", origin: "api,agent" },
+      { workspace: "ws1", groupBy: "hour", universe: "billable", channelType: "whatsapp" },
+      { workspace: "ws1" },
+    ]);
+    expect(sent[0]!.headers.accept).toBe("application/json");
+  });
+
+  it("a filter value with a comma, empty or not in a list is refused before anything is sent", async () => {
+    const { fetch, sent } = fakeFetch(ok(queryData));
+    const platic = client(fetch);
+    await expect(platic.usage.query({ filters: { agent: ["a,b"] } })).rejects.toThrow(PlaticUsageError);
+    await expect(platic.usage.query({ filters: { agent: [""] } })).rejects.toThrow("filters.agent");
+    await expect(platic.usage.queryCsv({ filters: { credential: "k1" as unknown as string[] } })).rejects.toThrow("must be a list");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("a combination the aggregates cannot answer is InvalidRequestError with its code", async () => {
+    const { fetch } = fakeFetch(fail(400, "UNSUPPORTED_COMBINATION", "Time (day or hour) crosses with one dimension, never two dimensions together"));
+    await expect(client(fetch).usage.query({ groupBy: ["origin", "agent"] })).rejects.toMatchObject({ code: "UNSUPPORTED_COMBINATION", status: 400 });
+  });
+
+  it("queryCsv asks for text/csv and returns the file, its name and dimensionsSince; repeated after a 503", async () => {
+    const file = 'day,origin,originLabel,messages\n2030-01-01,,Sin dato,7\n2030-01-02,api,"API, MCP y SDK",3\n';
+    const csv = new Response(file, {
+      status: 200,
+      headers: {
+        "content-type": "text/csv; charset=utf-8",
+        "content-disposition": 'attachment; filename="uso-day-origin-2030-01-01-2030-01-02.csv"',
+        "x-dimensions-since": "2030-01-02",
+      },
+    });
+    const { fetch, sent } = fakeFetch(failWith(503, "busy"), csv);
+    const read = await client(fetch).usage.queryCsv({ start: "2030-01-01", end: "2030-01-02", groupBy: ["day", "origin"] });
+    expectTypeOf(read).toEqualTypeOf<UsageQueryCsv>();
+    expect(read).toEqual({ csv: file, filename: "uso-day-origin-2030-01-01-2030-01-02.csv", dimensionsSince: "2030-01-02" });
+    expect(sent).toHaveLength(2);
+    expect(Object.fromEntries(sent[1]!.url.searchParams)).toEqual({ start: "2030-01-01", end: "2030-01-02", groupBy: "day,origin", format: "csv" });
+    expect(sent[1]!.headers.accept).toBe("text/csv");
+  });
+
+  it("queryCsv without the headers has no name nor dimensionsSince; an error answers as JSON and throws", async () => {
+    const { fetch } = fakeFetch(new Response("messages\n10\n", { status: 200 }), fail(403, "FORBIDDEN", "Missing dashboard permission"));
+    const platic = client(fetch);
+    expect(await platic.usage.queryCsv()).toEqual({ csv: "messages\n10\n", filename: null, dimensionsSince: null });
+    await expect(platic.usage.queryCsv()).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+  });
+
+  it("credentials returns the keys and OAuth clients, restricted to your own without the plan permission", async () => {
+    const data = {
+      workspaceId: "ws1",
+      range: { start: "2030-01-01T06:00:00.000Z", end: "2030-02-01T05:59:59.999Z" },
+      restrictedTo: "self",
+      credentials: [
+        {
+          credentialId: "k1",
+          credentialType: "api_key",
+          name: "Production",
+          active: true,
+          ownerUserId: "u1",
+          ownerEmail: "ana@example.com",
+          createdAt: "2029-12-01T00:00:00.000Z",
+          lastUsedAt: "2030-01-31T18:00:00.000Z",
+          lastClientKind: "sdk",
+          requestsTotal: 120,
+          requests: 20,
+          errors: 1,
+          days: [{ date: "2030-01-31", requests: 20, errors: 1, byRoute: { "GET /v1/agents": 19, "GET other": 1 } }],
+        },
+      ],
+      generatedAt: "2030-02-01T00:00:00.000Z",
+    };
+    const { fetch, sent } = fakeFetch(ok(data), ok(data));
+    const platic = client(fetch);
+    const read = await platic.usage.credentials({ start: "2030-01-01", end: "2030-01-31" });
+    expectTypeOf(read).toEqualTypeOf<UsageCredentials>();
+    expect(read).toEqual(data);
+    await platic.usage.credentials();
+    expect(sent.map((r) => `${r.url.pathname}?${r.url.searchParams}`)).toEqual(["/v1/usage/credentials?start=2030-01-01&end=2030-01-31", "/v1/usage/credentials?"]);
+  });
+
+  it("actors sends universe and types restrictedTo", async () => {
+    const data = { workspaceId: "ws1", universe: "billable", actors: { workspaceUsers: [{ userId: "u1", email: null, messages: 2 }] }, restrictedTo: { workspaceUsers: "self" } };
+    const { fetch, sent } = fakeFetch(ok(data));
+    const read = await client(fetch).usage.actors({ universe: "billable" });
+    expect(read.restrictedTo).toEqual({ workspaceUsers: "self" });
+    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({ universe: "billable" });
   });
 });
 

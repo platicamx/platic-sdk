@@ -162,7 +162,7 @@ import type {
   UpdatePostParams,
 } from "./posts-contract.js";
 import type { SearchConversationsAnswer, SearchConversationsBody } from "./search-contract.js";
-import type { UsageActors, UsageConversations, UsageMessages, UsagePeriod, UsageSummary } from "./usage-contract.js";
+import type { UsageActors, UsageConversations, UsageCredentials, UsageMessages, UsagePeriod, UsageQuery, UsageSummary } from "./usage-contract.js";
 import type { DocSearchHit, ProductDoc, Workspace } from "./workspaces-contract.js";
 
 /*
@@ -390,7 +390,27 @@ export const handOperations = {
   getUsagePeriod: spec("GET", "/v1/usage/period"),
   getUsageMessages: spec("GET", "/v1/usage/messages", { query: optional("startDate", "endDate", "groupBy", "mode", "universe") }),
   getUsageConversations: spec("GET", "/v1/usage/conversations", { query: optional("startDate", "endDate", "breakdown") }),
-  getUsageActors: spec("GET", "/v1/usage/actors", { query: optional("startDate", "endDate") }),
+  getUsageActors: spec("GET", "/v1/usage/actors", { query: optional("startDate", "endDate", "universe") }),
+  queryUsage: spec("GET", "/v1/usage/query", {
+    query: optional(
+      "start",
+      "end",
+      "groupBy",
+      "universe",
+      "format",
+      "origin",
+      "channelType",
+      "channelId",
+      "agent",
+      "rootAgent",
+      "credential",
+      "actingUser",
+      "actingVia",
+      "status",
+      "type",
+    ),
+  }),
+  getUsageCredentials: spec("GET", "/v1/usage/credentials", { query: optional("start", "end") }),
 
   listWorkspaces: spec("GET", "/v1/workspaces"),
 
@@ -597,6 +617,8 @@ export interface HandOperationTypes {
   getUsageMessages: { body: undefined; data: UsageMessages };
   getUsageConversations: { body: undefined; data: UsageConversations };
   getUsageActors: { body: undefined; data: UsageActors };
+  queryUsage: { body: undefined; data: UsageQuery };
+  getUsageCredentials: { body: undefined; data: UsageCredentials };
   listWorkspaces: { body: undefined; data: Workspace[] };
   searchDocs: { body: undefined; data: DocSearchHit[] };
   getDoc: { body: undefined; data: ProductDoc };

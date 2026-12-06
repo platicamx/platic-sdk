@@ -8,6 +8,7 @@
 export const AUDIENCES_LEFT_OUT: Record<string, string> = {
   deprecated: "Superseded by the agent's draft, versions and files (agents.draft, agents.files, agents.subagents); kept by the API for older clients.",
   humanOnly: "Creating and revoking API keys needs a person signed in to Platic, not an API key.",
+  internal: "Callbacks of Platic's own task queue for scheduled chats and messages, authenticated with its internal password, not an API key.",
 };
 
 /** Public routes the SDK has no method for, and why. */
