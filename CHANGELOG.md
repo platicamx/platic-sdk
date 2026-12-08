@@ -7,7 +7,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
-## [0.10.0] - 2026-12-06
+## [0.10.0] - 2026-12-08
 
 Usage broken down by where each message came from, by channel, agent, person and API key, and the use of each key.
 Everything is additive: code written against 0.9 keeps working.
