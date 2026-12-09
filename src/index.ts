@@ -63,7 +63,7 @@ export type {
   ListEvalRunsParams,
   WaitForEvalRunOptions,
 } from "./resources/evals.js";
-export { AgentFiles, Files, FILE_INLINE_MAX_BYTES, FILE_UPLOAD_MAX_BYTES } from "./resources/files.js";
+export { AgentFiles, Files, FILE_INLINE_MAX_BYTES, FILE_TEXT_MAX_BYTES, FILE_UPLOAD_MAX_BYTES } from "./resources/files.js";
 export type {
   ConnectFileParams,
   CreateFileParams,
