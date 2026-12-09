@@ -15,7 +15,7 @@
       "get": {
         "operationId": "listFiles",
         "summary": "List the workspace's library",
-        "description": "Needs Integrations.",
+        "description": "Needs Integraciones.",
         "tags": [
           "Knowledge"
         ],
@@ -52,7 +52,7 @@
       "post": {
         "operationId": "createFile",
         "summary": "Add knowledge from text, a URL or a small inline file",
-        "description": "With `attachment.agentId` it is an upload to that agent and needs only editing it; the link starts paused and activates when the content is ready. Without an attachment it needs Integrations. Processing is asynchronous: follow `statusUrl`.",
+        "description": "With `attachment.agentId` it is an upload to that agent and needs only editing it (D-072); the link starts paused and activates when the content is ready. Without an attachment it needs Integraciones. Processing is asynchronous: follow `statusUrl`.",
         "tags": [
           "Knowledge"
         ],
@@ -122,7 +122,7 @@
       "get": {
         "operationId": "getFile",
         "summary": "Get a file",
-        "description": "Needs Integrations, or editing every agent that uses it. `include=affectedAgents` lists the agents and gives the `confirmationToken` that deleting needs.",
+        "description": "Needs Integraciones, or editing every agent that uses it (D-072). `include=affectedAgents` lists the agents and gives the `confirmationToken` that deleting needs.",
         "tags": [
           "Knowledge"
         ],
@@ -168,7 +168,7 @@
       "patch": {
         "operationId": "patchFile",
         "summary": "Rename a file or replace its content",
-        "description": "Needs Integrations, or editing every agent that uses it: the change reaches all of them. A replacement is processed again (202); the current content keeps serving until the new one is ready.",
+        "description": "Needs Integraciones, or editing every agent that uses it (D-072): the change reaches all of them. A replacement is processed again (202); the current content keeps serving until the new one is ready.",
         "tags": [
           "Knowledge"
         ],
@@ -233,7 +233,7 @@
       "delete": {
         "operationId": "deleteFile",
         "summary": "Delete a file from the library",
-        "description": "Needs Integrations and the `confirmationToken` of `include=affectedAgents`. Every agent that used it stops using it. 202 while it is being removed, 204 when done.",
+        "description": "Needs Integraciones and the `confirmationToken` of `include=affectedAgents`. Every agent that used it stops using it. 202 while it is being removed, 204 when done.",
         "tags": [
           "Knowledge"
         ],
@@ -397,7 +397,7 @@
       "put": {
         "operationId": "attachFile",
         "summary": "Connect a library file to an agent",
-        "description": "Needs Integrations and editing the agent.",
+        "description": "Needs Integraciones and editing the agent.",
         "tags": [
           "Knowledge"
         ],
@@ -437,8 +437,8 @@
       },
       "patch": {
         "operationId": "patchLink",
-        "summary": "Pause, activate or schedule a file for an agent",
-        "description": "Needs editing the agent. Only this agent changes; other agents that use the file keep their state. `schedule` sets when the engine activates or pauses it (future dates, at most 366 days ahead); an activation re-checks that whoever scheduled it can still edit the agent.",
+        "summary": "Pause, activate, schedule or toggle sharing of a file for an agent",
+        "description": "Needs editing the agent. Only this agent changes; other agents that use the file keep their state. `schedule` sets when the engine activates or pauses it (future dates, at most 366 days ahead); an activation re-checks that whoever scheduled it can still edit the agent. `shareable` lets this agent share the full file or web URL with end users (only allowed when `shareableSource` is `file` or `url`).",
         "tags": [
           "Knowledge"
         ],
@@ -791,6 +791,63 @@
                     }
                   ]
                 },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 10
+                },
+                "fileName": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "contentType": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "byteSize": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "shareableSource": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "file",
+                        "url"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "content": {
                   "anyOf": [
                     {
@@ -1136,6 +1193,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "shareable": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1305,6 +1365,20 @@
                             "lastError"
                           ],
                           "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "shareableSource": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "file",
+                            "url"
+                          ]
                         },
                         {
                           "type": "null"
@@ -1523,6 +1597,63 @@
                       "lastError"
                     ],
                     "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10
+              },
+              "fileName": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "contentType": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "byteSize": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shareableSource": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "file",
+                      "url"
+                    ]
                   },
                   {
                     "type": "null"
@@ -1802,7 +1933,6 @@
                           "AUTHORITY_REVOKED",
                           "PROCESSING_TIMEOUT",
                           "SOURCE_LIMIT_EXCEEDED",
-                          "STORAGE_LIMIT_EXCEEDED",
                           "SOURCE_CONTENT_MISMATCH",
                           "SOURCE_FORMAT_REJECTED",
                           "SOURCE_CONTAINER_INVALID",
@@ -2068,6 +2198,9 @@
                     "type": "null"
                   }
                 ]
+              },
+              "shareable": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -2217,6 +2350,9 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "shareable": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -2385,6 +2521,9 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "shareable": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -2765,6 +2904,13 @@
                     "type": "null"
                   }
                 ]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10
               }
             },
             "additionalProperties": false
@@ -2926,6 +3072,9 @@
                 "type": "null"
               }
             ]
+          },
+          "shareable": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2998,7 +3147,6 @@
                   "JOB_GONE",
                   "CONTENT_REQUIRES_DOWNLOAD",
                   "SOURCE_LIMIT_EXCEEDED",
-                  "STORAGE_LIMIT_EXCEEDED",
                   "INVALID_UI_CONTEXT",
                   "INVALID_CONTENT_TYPE",
                   "INTERNAL_ERROR",
@@ -3008,6 +3156,7 @@
                   "FILE_UNAVAILABLE",
                   "DOWNLOAD_UNAVAILABLE",
                   "SOURCE_UNAVAILABLE",
+                  "STORAGE_LIMIT_EXCEEDED",
                   "COPY_INCOMPLETE",
                   "KNOWLEDGE_NOT_ENABLED",
                   "KNOWLEDGE_ENGINE_UNAVAILABLE",
@@ -3044,6 +3193,23 @@
               "status": {
                 "type": "string",
                 "const": "complete"
+              },
+              "limit": {
+                "type": "string",
+                "enum": [
+                  "files",
+                  "bytes"
+                ]
+              },
+              "used": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
