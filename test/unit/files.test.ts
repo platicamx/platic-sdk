@@ -525,9 +525,11 @@ describe("get, list and iterate", () => {
 });
 
 describe("client-side validations and portable encoding", () => {
-  it("createText and replace(text) reject blank text and text over 1 MiB UTF-8 before sending a request", async () => {
+  it("createText and replace(text) reject non-string, blank text and text over 1 MiB UTF-8 before sending a request", async () => {
     const { fetch, sent } = fakeFetch(accepted(undefined));
     const api = client(fetch);
+    await expect(api.files.createText({ text: 123 as unknown as string })).rejects.toBeInstanceOf(PlaticUsageError);
+    await expect(api.files.createText({ text: null as unknown as string })).rejects.toBeInstanceOf(PlaticUsageError);
     await expect(api.files.createText({ text: "   \n\t " })).rejects.toBeInstanceOf(PlaticUsageError);
     await expect(api.files.createText({ text: "a".repeat(MiB + 1) })).rejects.toBeInstanceOf(PlaticUsageError);
     await expect(api.files.replace(fileId, { type: "text", text: "" })).rejects.toBeInstanceOf(PlaticUsageError);

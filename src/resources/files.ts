@@ -466,6 +466,7 @@ const tooLarge = (size: number) => new PlaticUsageError(`The library takes files
 const UTF8_ENCODER = new TextEncoder();
 
 function assertValidText(text: string): void {
+  if (typeof text !== "string") throw new PlaticUsageError("text must be a string");
   if (text.trim().length === 0) throw new PlaticUsageError("text is empty");
   const size = UTF8_ENCODER.encode(text).byteLength;
   if (size > FILE_TEXT_MAX_BYTES) {

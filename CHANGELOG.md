@@ -7,6 +7,25 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- Export `FILE_TEXT_MAX_BYTES` (`1_048_576`, 1 MiB UTF-8), matching the knowledge library's text source limit.
+
+### Changed
+
+- `files.createText` and `files.replace({ type: "text", … })` validate client-side and throw `PlaticUsageError` when
+  `text` is not a string, is blank, or exceeds 1 MiB in UTF-8.
+- `agents.files.schedule(agentId, fileId, {})` throws `PlaticUsageError` when neither `activateAt` nor `pauseAt` is
+  provided (pass `null` to clear both).
+- `files.createFile` and `files.replace({ type: "file", … })` normalize an explicit `contentType` (trimmed, lowercased,
+  without MIME parameters such as `; charset=utf-8`).
+- `files.get` automatically adds `"affectedAgents"` to `include` when `affectedLimit` or `affectedPageToken` is passed.
+
+### Fixed
+
+- Inline file base64 encoding in `files.createFile` and `files.replace` now uses chunked `btoa` instead of Node's
+  global `Buffer`, so it works in browsers, Deno and edge runtimes without Node polyfills.
+
 ## [0.10.0] - 2026-12-08
 
 Usage broken down by where each message came from, by channel, agent, person and API key, and the use of each key.
