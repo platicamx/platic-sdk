@@ -516,4 +516,41 @@ describe("get, list and iterate", () => {
     expect(sent.map((r) => r.url.searchParams.get("pageToken"))).toEqual([null, "p2"]);
     expect(sent.map((r) => r.url.searchParams.get("kind"))).toEqual(["url", "url"]);
   });
+
+  it("auto-includes affectedAgents when affectedLimit or affectedPageToken is passed", async () => {
+    const { fetch, sent } = fakeFetch(fileAnswer());
+    await client(fetch).files.get(fileId, { affectedLimit: 10 });
+    expect(Object.fromEntries(sent[0]!.url.searchParams)).toEqual({ include: "affectedAgents", affectedLimit: "10" });
+  });
+});
+
+describe("client-side validations and portable encoding", () => {
+  it("createText and replace(text) reject blank text and text over 1 MiB UTF-8 before sending a request", async () => {
+    const { fetch, sent } = fakeFetch(accepted(undefined));
+    const api = client(fetch);
+    await expect(api.files.createText({ text: "   \n\t " })).rejects.toBeInstanceOf(PlaticUsageError);
+    await expect(api.files.createText({ text: "a".repeat(MiB + 1) })).rejects.toBeInstanceOf(PlaticUsageError);
+    await expect(api.files.replace(fileId, { type: "text", text: "" })).rejects.toBeInstanceOf(PlaticUsageError);
+    await expect(api.files.replace(fileId, { type: "text", text: "ñ".repeat(MiB / 2 + 1) })).rejects.toBeInstanceOf(PlaticUsageError);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("normalizes explicit contentType and encodes base64 across multi-chunk payloads", async () => {
+    const { fetch, sent } = fakeFetch(accepted(undefined), accepted(undefined));
+    const api = client(fetch);
+    const payload = new Uint8Array([72, 101, 108, 108, 111]);
+    await api.files.createFile({ data: payload, fileName: "doc.pdf", contentType: " Application/PDF ; charset=utf-8 " });
+    expect(sent[0]!.body).toMatchObject({ contentType: "application/pdf", contentBase64: "SGVsbG8=" });
+
+    const multiChunk = bytes(0x8000 + 123, 65);
+    await api.files.createFile({ data: multiChunk, fileName: "doc.txt", contentType: " ; " });
+    expect(sent[1]!.body).toMatchObject({ contentType: "text/plain" });
+    sameBytes(decoded(sent[1]!), multiChunk);
+  });
+
+  it("schedule rejects an empty object without activateAt or pauseAt", async () => {
+    const { fetch, sent } = fakeFetch(ok(LINK));
+    await expect(client(fetch).agents.files.schedule("a1", fileId, {})).rejects.toBeInstanceOf(PlaticUsageError);
+    expect(sent).toHaveLength(0);
+  });
 });

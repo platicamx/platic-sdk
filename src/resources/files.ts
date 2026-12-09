@@ -18,6 +18,8 @@ import type {
 
 /** Up to this many bytes a file goes inline in the create, as base64; a bigger one goes through an upload session. */
 export const FILE_INLINE_MAX_BYTES = 1_048_576;
+/** The largest text source the library takes (1 MiB in UTF-8). */
+export const FILE_TEXT_MAX_BYTES = 1_048_576;
 /** The largest file the library takes (50 MiB). */
 export const FILE_UPLOAD_MAX_BYTES = 52_428_800;
 
@@ -188,6 +190,7 @@ export class Files {
   async get(fileId: string, params: GetFileParams = {}, options: CallOptions = {}): Promise<LibraryFile> {
     const include = new Set(params.include ?? []);
     if (params.downloadTarget !== undefined) include.add("download");
+    if (params.affectedLimit !== undefined || params.affectedPageToken !== undefined) include.add("affectedAgents");
     const query = {
       include: INCLUDE_ORDER.filter((name) => include.has(name)).join(",") || undefined,
       affectedLimit: params.affectedLimit,
@@ -202,6 +205,7 @@ export class Files {
   /** Adds text (up to 1 MiB). HTTP 202: wait for `uploadId` with `waitForJob`. */
   async createText(params: CreateTextParams, options: CallOptions = {}): Promise<FileAccepted> {
     const { text, title, description, attachment } = params;
+    assertValidText(text);
     return this.transport.data("createFile", { body: { type: "text", text, title, description, attachment } }, options);
   }
 
@@ -219,7 +223,7 @@ export class Files {
   async createFile(params: CreateFileParams, options: FileUploadOptions = {}): Promise<FileAccepted> {
     const { data, fileName, title, description, attachment } = params;
     const bytes = await bytesOf(data);
-    const contentType = params.contentType ?? contentTypeOf(data, fileName);
+    const contentType = normalizeContentType(params.contentType) ?? contentTypeOf(data, fileName);
     const call = callOf(options);
     if (bytes.byteLength <= FILE_INLINE_MAX_BYTES) {
       const body = { type: "file" as const, fileName, contentType, contentBase64: base64(bytes), title, description, attachment };
@@ -251,13 +255,16 @@ export class Files {
     let replacement;
     if (source.type === "file") {
       bytes = await bytesOf(source.data);
-      contentType = source.contentType ?? contentTypeOf(source.data, source.fileName);
+      contentType = normalizeContentType(source.contentType) ?? contentTypeOf(source.data, source.fileName);
       replacement =
         bytes.byteLength <= FILE_INLINE_MAX_BYTES
           ? { type: "file" as const, fileName: source.fileName, contentType, contentBase64: base64(bytes) }
           : { type: "upload" as const, fileName: source.fileName, contentType, byteSize: bytes.byteLength };
+    } else if (source.type === "text") {
+      assertValidText(source.text);
+      replacement = { type: "text" as const, text: source.text };
     } else {
-      replacement = source.type === "text" ? { type: "text" as const, text: source.text } : { type: "url" as const, url: source.url };
+      replacement = { type: "url" as const, url: source.url };
     }
     const call = callOf(options);
     // A replacement is always accepted work (202), never the renamed file.
@@ -385,6 +392,9 @@ export class AgentFiles {
    * out keeps its current value; `null` clears it; `schedule(…, null)` clears both. The library applies it.
    */
   async schedule(agentId: string, fileId: string, schedule: FileScheduleParams | null, options: CallOptions = {}): Promise<FileLink> {
+    if (schedule !== null && schedule.activateAt === undefined && schedule.pauseAt === undefined) {
+      throw new PlaticUsageError("schedule needs at least one of activateAt or pauseAt (or null to clear both)");
+    }
     const body = schedule === null ? null : { activateAt: utcOf("activateAt", schedule.activateAt), pauseAt: utcOf("pauseAt", schedule.pauseAt) };
     return this.transport.data("patchLink", { params: { agentId, fileId }, body: { schedule: body } }, options);
   }
@@ -453,9 +463,25 @@ async function bytesOf(data: FileBytes): Promise<Uint8Array> {
 
 const tooLarge = (size: number) => new PlaticUsageError(`The library takes files of up to ${FILE_UPLOAD_MAX_BYTES} bytes (50 MiB); this one has ${size}`);
 
+const UTF8_ENCODER = new TextEncoder();
+
+function assertValidText(text: string): void {
+  if (text.trim().length === 0) throw new PlaticUsageError("text is empty");
+  const size = UTF8_ENCODER.encode(text).byteLength;
+  if (size > FILE_TEXT_MAX_BYTES) {
+    throw new PlaticUsageError(`The library takes text of up to ${FILE_TEXT_MAX_BYTES} bytes (1 MiB); this one has ${size}`);
+  }
+}
+
+function normalizeContentType(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const mediaType = value.split(";")[0]!.trim().toLowerCase();
+  return mediaType || undefined;
+}
+
 function contentTypeOf(data: FileBytes, fileName: string): string {
   if (typeof Blob !== "undefined" && data instanceof Blob && data.type) {
-    const type = data.type.split(";")[0]!.trim().toLowerCase();
+    const type = normalizeContentType(data.type);
     if (type) return type;
   }
   const dot = fileName.lastIndexOf(".");
@@ -463,7 +489,11 @@ function contentTypeOf(data: FileBytes, fileName: string): string {
 }
 
 function base64(bytes: Uint8Array): string {
-  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+  let binary = "";
+  for (let i = 0; i < bytes.byteLength; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
 }
 
 function utcOf(name: string, value: string | Date | null | undefined): string | null | undefined {
