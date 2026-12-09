@@ -429,6 +429,22 @@ describe("agents.files: connect, setState, schedule, disconnect, list", () => {
     await expect(client(fetch).agents.files.schedule("a1", fileId, { pauseAt: new Date("nope") })).rejects.toBeInstanceOf(PlaticUsageError);
   });
 
+  it("setShareable sends PATCH with shareable, and connect can set shareable in one follow-up PATCH", async () => {
+    const { fetch, sent } = fakeFetch(ok({ ...LINK, shareable: true }), ok({ ...LINK, shareable: false }));
+    await expect(client(fetch).agents.files.setShareable("a1", fileId, true)).resolves.toMatchObject({ shareable: true });
+    await expect(client(fetch).agents.files.setShareable("a1", fileId, false)).resolves.toMatchObject({ shareable: false });
+    expect(calls(sent)).toEqual([`PATCH /v1/agents/a1/files/${fileId}`, `PATCH /v1/agents/a1/files/${fileId}`]);
+    expect(sent.map((r) => r.body)).toEqual([{ shareable: true }, { shareable: false }]);
+
+    const connected = fakeFetch(ok(LINK), ok({ ...LINK, state: "paused", shareable: true }));
+    await expect(client(connected.fetch).agents.files.connect("a1", fileId, { state: "paused", shareable: true })).resolves.toMatchObject({
+      state: "paused",
+      shareable: true,
+    });
+    expect(calls(connected.sent)).toEqual([`PUT /v1/agents/a1/files/${fileId}`, `PATCH /v1/agents/a1/files/${fileId}`]);
+    expect(connected.sent[1]!.body).toEqual({ state: "paused", shareable: true });
+  });
+
   it("disconnect is one DELETE and resolves to nothing on 204", async () => {
     const { fetch, sent } = fakeFetch(noContent());
     await expect(client(fetch).agents.files.disconnect("a1", fileId)).resolves.toBeUndefined();

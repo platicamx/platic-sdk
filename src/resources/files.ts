@@ -126,6 +126,8 @@ export interface ListAgentFilesParams {
 export interface ConnectFileParams {
   /** Default `active`. A file without content yet is `FILE_NOT_READY`. */
   state?: FileLinkState;
+  /** Default `false`. Allows this agent to share the full file or web URL with end users. */
+  shareable?: boolean;
 }
 
 /** When this agent starts or stops using the file. A `Date` or a UTC string with milliseconds; null clears one, left out keeps it. */
@@ -367,17 +369,25 @@ export class AgentFiles {
 
   /**
    * Connects a ready library file to the agent. A new link starts active; connecting it again returns the link as
-   * it is. With `{ state: "paused" }` it is connected and then paused.
+   * it is. With `{ state: "paused" }` or `{ shareable: true }` it patches the link right after connecting.
    */
   async connect(agentId: string, fileId: string, params: ConnectFileParams = {}, options: CallOptions = {}): Promise<FileLink> {
     const link = await this.transport.data("attachFile", { params: { agentId, fileId } }, options);
-    if (params.state === undefined || params.state === link.state) return link;
-    return this.setState(agentId, fileId, params.state, options);
+    const body: { state?: FileLinkState; shareable?: boolean } = {};
+    if (params.state !== undefined && params.state !== link.state) body.state = params.state;
+    if (params.shareable !== undefined && params.shareable !== (link.shareable === true)) body.shareable = params.shareable;
+    if (body.state === undefined && body.shareable === undefined) return link;
+    return this.transport.data("patchLink", { params: { agentId, fileId }, body }, options);
   }
 
   /** Activates or pauses the file for this agent only. */
   async setState(agentId: string, fileId: string, state: FileLinkState, options: CallOptions = {}): Promise<FileLink> {
     return this.transport.data("patchLink", { params: { agentId, fileId }, body: { state } }, options);
+  }
+
+  /** Allows or disallows this agent to share the full file or web URL with end users. Only this agent changes. */
+  async setShareable(agentId: string, fileId: string, shareable: boolean, options: CallOptions = {}): Promise<FileLink> {
+    return this.transport.data("patchLink", { params: { agentId, fileId }, body: { shareable } }, options);
   }
 
   /**
